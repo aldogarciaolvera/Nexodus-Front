@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 import { useQuery } from '@tanstack/react-query';
@@ -22,27 +21,21 @@ export const HabitsCard: React.FC = () => {
     staleTime: 60 * 1000,
   });
 
-  const { totalHabits, completedHabits, progressPercent, strokeDashoffset, displayHabits } = useMemo(() => {
+  const { totalHabits, completedHabits, progressPercent, pendingHabits } = useMemo(() => {
     const total = habits.length;
     const completed = habits.filter(h => getHabitTodayStatus(h).isCompleted).length;
     const progress = total > 0 ? (completed / total) * 100 : 0;
-    const dashOffset = 106 - (106 * progress) / 100;
 
-    // Prioritize pending habits first, then completed habits
-    const sorted = [...habits].sort((a, b) => {
-      const aDone = getHabitTodayStatus(a).isCompleted ? 1 : 0;
-      const bDone = getHabitTodayStatus(b).isCompleted ? 1 : 0;
-      if (aDone !== bDone) return aDone - bDone;
-      // If same status, sort by current streak descending
-      return (b.currentStreak || 0) - (a.currentStreak || 0);
-    });
+    // Show only pending (not yet completed today) habits, sorted by highest streak
+    const pending = habits
+      .filter(h => !getHabitTodayStatus(h).isCompleted)
+      .sort((a, b) => (b.currentStreak || 0) - (a.currentStreak || 0));
 
     return {
       totalHabits: total,
       completedHabits: completed,
       progressPercent: progress,
-      strokeDashoffset: dashOffset,
-      displayHabits: sorted.slice(0, 3),
+      pendingHabits: pending.slice(0, 3),
     };
   }, [habits]);
 
@@ -76,82 +69,67 @@ export const HabitsCard: React.FC = () => {
           </Text>
         )}
 
-        <View style={styles.contentRow}>
-          <View style={styles.habitList}>
-            {isLoading ? (
-              <>
-                <Skeleton width={80} height={14} style={{ marginBottom: 4, borderRadius: 4 }} />
-                <Skeleton width={95} height={14} style={{ marginBottom: 4, borderRadius: 4 }} />
-                <Skeleton width={70} height={14} style={{ borderRadius: 4 }} />
-              </>
-            ) : displayHabits.length > 0 ? (
-              displayHabits.map((habit) => {
-                const isDone = getHabitTodayStatus(habit).isCompleted;
-                const habitColor = habit.color || theme.colors.neonCyan;
-                return (
-                  <View key={habit.id} style={styles.habitItem}>
-                    <View
-                      style={[
-                        styles.bullet,
-                        isDone
-                          ? { backgroundColor: habitColor, borderColor: habitColor }
-                          : { borderColor: theme.colors.borderGlow, backgroundColor: 'transparent' },
-                      ]}
-                    >
-                      {isDone ? (
-                        <Check size={8} color={theme.colors.obsidian} strokeWidth={3} />
-                      ) : null}
-                    </View>
+        {/* Pending Habits List (full-width single line per habit, max 3) */}
+        <View style={styles.habitList}>
+          {isLoading ? (
+            <>
+              <Skeleton width="100%" height={14} style={{ borderRadius: 4 }} />
+              <Skeleton width="85%" height={14} style={{ borderRadius: 4 }} />
+              <Skeleton width="70%" height={14} style={{ borderRadius: 4 }} />
+            </>
+          ) : totalHabits === 0 ? (
+            <Text style={styles.emptyText}>Crea tus primeros hábitos</Text>
+          ) : pendingHabits.length === 0 ? (
+            <View style={styles.allDoneRow}>
+              <View style={[styles.bullet, { backgroundColor: theme.colors.neonCyan, borderColor: theme.colors.neonCyan }]}>
+                <Check size={8} color={theme.colors.obsidian} strokeWidth={3} />
+              </View>
+              <Text style={styles.allDoneText} numberOfLines={1}>
+                Sin pendientes hoy
+              </Text>
+            </View>
+          ) : (
+            pendingHabits.map((habit) => (
+              <View key={habit.id} style={styles.habitItem}>
+                <View
+                  style={[
+                    styles.bullet,
+                    { borderColor: habit.color || theme.colors.neonCyan, backgroundColor: 'transparent' },
+                  ]}
+                />
 
-                    <Text
-                      style={[
-                        styles.habitText,
-                        isDone && { color: theme.colors.slate400, textDecorationLine: 'line-through' },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {habit.name}
-                    </Text>
+                <Text
+                  style={styles.habitText}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {habit.name}
+                </Text>
 
-                    {habit.currentStreak > 0 ? (
-                      <View style={styles.streakBadge}>
-                        <Flame size={10} color={theme.colors.warning} />
-                        <Text style={styles.streakText}>{habit.currentStreak}</Text>
-                      </View>
-                    ) : null}
+                {habit.currentStreak > 0 ? (
+                  <View style={styles.streakBadge}>
+                    <Flame size={9} color={theme.colors.warning} />
+                    <Text style={styles.streakText}>{habit.currentStreak}</Text>
                   </View>
-                );
-              })
-            ) : (
-              <Text style={styles.emptyText}>Crea tus primeros hábitos</Text>
-            )}
-          </View>
+                ) : null}
+              </View>
+            ))
+          )}
+        </View>
 
-          <View style={styles.gaugeContainer}>
-            <Svg width={48} height={48} viewBox="0 0 44 44" style={{ transform: [{ rotate: '-90deg' }] }}>
-              <Circle cx={22} cy={22} r={17} fill="none" stroke={theme.colors.surfaceLight} strokeWidth={3} />
-              <Circle
-                cx={22}
-                cy={22}
-                r={17}
-                fill="none"
-                stroke={totalHabits > 0 ? theme.colors.neonCyan : theme.colors.surfaceLight}
-                strokeWidth={3}
-                strokeLinecap="round"
-                strokeDasharray={106}
-                strokeDashoffset={totalHabits > 0 ? strokeDashoffset : 106}
-              />
-            </Svg>
-            {totalHabits > 0 ? (
-              <View style={styles.gaugeCenterText}>
-                <Text style={styles.gaugeText}>{Math.round(progressPercent)}%</Text>
-              </View>
-            ) : (
-              <View style={styles.gaugeCenterText}>
-                <Text style={[styles.gaugeText, { color: theme.colors.slate400, fontSize: 11 }]}>0</Text>
-              </View>
-            )}
+        {/* Progress Bar Graphic Below */}
+        <View style={styles.progressSection}>
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${Math.min(100, Math.max(0, progressPercent))}%` },
+              ]}
+            />
           </View>
+          <Text style={styles.progressPercentText}>
+            {totalHabits > 0 ? `${Math.round(progressPercent)}%` : '0%'}
+          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -171,7 +149,7 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      marginBottom: 10,
+      marginBottom: 8,
     },
     headerTitle: {
       fontSize: 10.5,
@@ -185,19 +163,12 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 13,
       color: colors.white,
       letterSpacing: -0.5,
-      marginBottom: 8,
+      marginBottom: 10,
       fontFamily: 'Geist_500Medium',
     },
-    contentRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginTop: 4,
-    },
     habitList: {
-      flex: 1,
-      gap: 5,
-      paddingRight: 6,
+      gap: 6,
+      marginBottom: 12,
     },
     habitItem: {
       flexDirection: 'row',
@@ -205,16 +176,17 @@ const createStyles = (colors: ThemeColors) =>
       gap: 6,
     },
     bullet: {
-      width: 12,
-      height: 12,
-      borderRadius: 6,
+      width: 11,
+      height: 11,
+      borderRadius: 5.5,
       borderWidth: 1.5,
       alignItems: 'center',
       justifyContent: 'center',
+      flexShrink: 0,
     },
     habitText: {
       flex: 1,
-      fontSize: 11.5,
+      fontSize: 12,
       color: colors.slate200,
       fontFamily: 'Geist_400Regular',
     },
@@ -226,11 +198,23 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 4,
       paddingVertical: 1,
       borderRadius: 4,
+      flexShrink: 0,
     },
     streakText: {
       fontSize: 9.5,
       color: colors.warning,
       fontFamily: 'JetBrainsMono_600SemiBold',
+    },
+    allDoneRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    allDoneText: {
+      flex: 1,
+      fontSize: 12,
+      color: colors.neonCyan,
+      fontFamily: 'Geist_500Medium',
     },
     emptyText: {
       fontSize: 11,
@@ -238,21 +222,28 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: 'Geist_400Regular',
       fontStyle: 'italic',
     },
-    gaugeContainer: {
-      position: 'relative',
-      width: 48,
-      height: 48,
+    progressSection: {
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: 8,
     },
-    gaugeCenterText: {
-      position: 'absolute',
-      alignItems: 'center',
-      justifyContent: 'center',
+    progressTrack: {
+      flex: 1,
+      height: 5,
+      borderRadius: 999,
+      backgroundColor: colors.surfaceLight,
+      overflow: 'hidden',
     },
-    gaugeText: {
-      fontSize: 10,
+    progressFill: {
+      height: '100%',
+      borderRadius: 999,
+      backgroundColor: colors.neonCyan,
+    },
+    progressPercentText: {
+      fontSize: 10.5,
       fontFamily: 'JetBrainsMono_600SemiBold',
-      color: colors.white,
+      color: colors.neonCyan,
+      minWidth: 28,
+      textAlign: 'right',
     },
   });

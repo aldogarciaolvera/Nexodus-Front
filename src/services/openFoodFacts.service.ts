@@ -1,3 +1,5 @@
+import { logger } from '../utils/logger';
+
 /**
  * Servicio de integración con Open Food Facts API (v2)
  * Permite buscar productos y valores nutricionales por código de barras (EAN/UPC).
@@ -105,7 +107,7 @@ export const openFoodFactsService = {
         potassiumMg,
       };
     } catch (e) {
-      console.warn('[OpenFoodFacts] Error al consultar API externa:', e);
+      logger.warn('[OpenFoodFacts] Error al consultar API externa:', e);
       return null;
     }
   },

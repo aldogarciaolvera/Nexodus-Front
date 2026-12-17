@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { Flame, Shield, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ const DAYS_OF_WEEK = [
 
 export const StreakCard: React.FC = () => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const queryClient = useQueryClient();
   const [modalVisible, setModalVisible] = useState(false);
 
@@ -57,7 +58,7 @@ export const StreakCard: React.FC = () => {
           >
             <Flame
               size={24}
-              color={status.isGracePeriodActive ? '#F59E0B' : '#00F0FF'}
+              color={status.isGracePeriodActive ? theme.colors.warning : theme.colors.neonIce}
             />
           </View>
           <View>
@@ -73,17 +74,17 @@ export const StreakCard: React.FC = () => {
         <View style={styles.streakRight}>
           {status.isGracePeriodActive ? (
             <View style={[styles.statusBadge, styles.statusBadgeWarning]}>
-              <AlertCircle size={12} color="#F59E0B" />
+              <AlertCircle size={12} color={theme.colors.warning} />
               <Text style={styles.statusBadgeWarningText}>EN GRACIA</Text>
             </View>
           ) : status.isRestDayToday ? (
             <View style={[styles.statusBadge, styles.statusBadgeRest]}>
-              <Shield size={12} color="#38BDF8" />
+              <Shield size={12} color={theme.colors.neonCyan} />
               <Text style={styles.statusBadgeRestText}>DESCANSO</Text>
             </View>
           ) : status.isActiveToday ? (
             <View style={[styles.statusBadge, styles.statusBadgeActive]}>
-              <CheckCircle2 size={12} color="#00F0FF" />
+              <CheckCircle2 size={12} color={theme.colors.neonIce} />
               <Text style={styles.statusBadgeActiveText}>CUMPLIDO</Text>
             </View>
           ) : (
@@ -94,7 +95,7 @@ export const StreakCard: React.FC = () => {
 
           {/* Shields Count */}
           <View style={styles.shieldRow}>
-            <Shield size={12} color="#00F0FF" />
+            <Shield size={12} color={theme.colors.neonIce} />
             <Text style={styles.shieldCountText}>
               {status.streakFreezesAvailable} Escudos
             </Text>
@@ -109,11 +110,11 @@ export const StreakCard: React.FC = () => {
           onPress={() => setModalVisible(true)}
           activeOpacity={0.8}
         >
-          <AlertCircle size={14} color="#F59E0B" />
+          <AlertCircle size={14} color={theme.colors.warning} />
           <Text style={styles.graceAlertText}>
             ¡Ventana de gracia activa! Toca para proteger tu racha.
           </Text>
-          <RefreshCw size={12} color="#F59E0B" />
+          <RefreshCw size={12} color={theme.colors.warning} />
         </TouchableOpacity>
       )}
 
@@ -145,9 +146,9 @@ export const StreakCard: React.FC = () => {
                 {day.label}
               </Text>
               {isCompleted ? (
-                <CheckCircle2 size={10} color="#00F0FF" />
+                <CheckCircle2 size={10} color={theme.colors.neonIce} />
               ) : isRest ? (
-                <Shield size={10} color="#38BDF8" />
+                <Shield size={10} color={theme.colors.neonCyan} />
               ) : (
                 <View style={styles.emptyDot} />
               )}
@@ -199,13 +200,13 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 10,
       backgroundColor: 'rgba(0, 240, 255, 0.1)',
       borderWidth: 1,
-      borderColor: '#00F0FF',
+      borderColor: colors.neonIce,
       alignItems: 'center',
       justifyContent: 'center',
     },
     flameContainerWarning: {
       backgroundColor: 'rgba(245, 158, 11, 0.1)',
-      borderColor: '#F59E0B',
+      borderColor: colors.warning,
     },
     streakNumberRow: {
       flexDirection: 'row',
@@ -222,7 +223,7 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: 'JetBrainsMono_700Bold',
       fontSize: 10,
       fontWeight: '700',
-      color: '#00F0FF',
+      color: colors.neonIce,
       letterSpacing: 1,
     },
     streakSub: {
@@ -246,33 +247,33 @@ const createStyles = (colors: ThemeColors) =>
     },
     statusBadgeActive: {
       backgroundColor: 'rgba(0, 240, 255, 0.1)',
-      borderColor: '#00F0FF',
+      borderColor: colors.neonIce,
     },
     statusBadgeActiveText: {
       fontFamily: 'JetBrainsMono_700Bold',
       fontSize: 9,
       fontWeight: '700',
-      color: '#00F0FF',
+      color: colors.neonIce,
     },
     statusBadgeRest: {
       backgroundColor: 'rgba(56, 189, 248, 0.1)',
-      borderColor: '#38BDF8',
+      borderColor: colors.neonCyan,
     },
     statusBadgeRestText: {
       fontFamily: 'JetBrainsMono_700Bold',
       fontSize: 9,
       fontWeight: '700',
-      color: '#38BDF8',
+      color: colors.neonCyan,
     },
     statusBadgeWarning: {
       backgroundColor: 'rgba(245, 158, 11, 0.1)',
-      borderColor: '#F59E0B',
+      borderColor: colors.warning,
     },
     statusBadgeWarningText: {
       fontFamily: 'JetBrainsMono_700Bold',
       fontSize: 9,
       fontWeight: '700',
-      color: '#F59E0B',
+      color: colors.warning,
     },
     statusBadgePending: {
       backgroundColor: colors.obsidian,
@@ -299,7 +300,7 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'space-between',
       backgroundColor: 'rgba(245, 158, 11, 0.1)',
       borderWidth: 1,
-      borderColor: '#F59E0B',
+      borderColor: colors.warning,
       borderRadius: 8,
       paddingVertical: 6,
       paddingHorizontal: 10,
@@ -308,7 +309,7 @@ const createStyles = (colors: ThemeColors) =>
     graceAlertText: {
       fontFamily: 'Geist_400Regular',
       fontSize: 11,
-      color: '#F59E0B',
+      color: colors.warning,
       flex: 1,
       marginHorizontal: 6,
     },
@@ -332,16 +333,16 @@ const createStyles = (colors: ThemeColors) =>
       gap: 4,
     },
     dayCapsuleToday: {
-      borderColor: '#00F0FF',
+      borderColor: colors.neonIce,
       borderStyle: 'dashed',
     },
     dayCapsuleCompleted: {
-      borderColor: '#00F0FF',
+      borderColor: colors.neonIce,
       backgroundColor: 'rgba(0, 240, 255, 0.05)',
     },
     dayCapsuleRest: {
       backgroundColor: colors.surfaceLight,
-      borderColor: '#38BDF8',
+      borderColor: colors.neonCyan,
     },
     dayLabel: {
       fontFamily: 'JetBrainsMono_500Medium',
@@ -350,12 +351,12 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: '600',
     },
     dayLabelToday: {
-      color: '#00F0FF',
+      color: colors.neonIce,
       fontFamily: 'JetBrainsMono_700Bold',
       fontWeight: '700',
     },
     dayLabelCompleted: {
-      color: '#00F0FF',
+      color: colors.neonIce,
     },
     emptyDot: {
       width: 4,

@@ -6,6 +6,7 @@ import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 
 import { translateBodyPart, translateMuscle } from '../../../utils/gymTranslations';
+import { describeExerciseLoad } from '../../../utils/weightRecommendation';
 
 export interface RoutineExerciseForm {
   id: string;
@@ -44,6 +45,11 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
   const styles = createStyles(theme.colors);
 
   const subLabel = [translateBodyPart(ex.bodyPart), translateMuscle(ex.muscle)].filter(Boolean).join(' • ');
+  const loadBreakdown = describeExerciseLoad(ex, ex.weight || 0);
+  const suggestedBreakdown =
+    recommendedWeight !== undefined && recommendedWeight > 0
+      ? describeExerciseLoad(ex, recommendedWeight)
+      : null;
 
   return (
     <View style={styles.exerciseCard}>
@@ -183,10 +189,12 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
 
       <View style={[styles.exMetricsRow, { marginTop: 12, justifyContent: 'flex-start', alignItems: 'flex-end', gap: 10 }]}>
         <View style={styles.metricControl}>
-          <Text style={styles.metricLabel}>PESO (kg)</Text>
+          <Text style={styles.metricLabel}>
+            {loadBreakdown.category === 'dumbbell' ? 'PESO C/MANO (kg)' : 'PESO TOTAL (kg)'}
+          </Text>
           <View style={styles.metricInputContainer}>
             <TouchableOpacity 
-              onPress={() => onUpdate(ex.id, 'weight', Math.max(0, (ex.weight || 0) - 0.5))}
+              onPress={() => onUpdate(ex.id, 'weight', Math.max(0, (ex.weight || 0) - loadBreakdown.stepKg))}
               accessibilityRole="button"
               accessibilityLabel={`Reducir peso de ${ex.name}`}
               hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
@@ -209,7 +217,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
               }}
             />
             <TouchableOpacity 
-              onPress={() => onUpdate(ex.id, 'weight', (ex.weight || 0) + 0.5)}
+              onPress={() => onUpdate(ex.id, 'weight', (ex.weight || 0) + loadBreakdown.stepKg)}
               accessibilityRole="button"
               accessibilityLabel={`Aumentar peso de ${ex.name}`}
               hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
@@ -230,7 +238,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
           >
             <Scale color={theme.colors.neonCyan} size={12} style={{ marginRight: 5 }} />
             <Text style={styles.recommendationBadgeText}>
-              Sugerido: <Text style={styles.recommendationBadgeValue}>{recommendedWeight} kg</Text>
+              Sugerido: <Text style={styles.recommendationBadgeValue}>{suggestedBreakdown?.shortLabel || `${recommendedWeight} kg`}</Text>
             </Text>
           </TouchableOpacity>
         )}
@@ -240,6 +248,11 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
             <Text style={styles.bodyweightBadgeText}>Peso corporal</Text>
           </View>
         )}
+      </View>
+
+      {/* Clear Load Breakdown (plates per side / dumbbell per hand / machine stack) */}
+      <View style={styles.loadBreakdownBox}>
+        <Text style={styles.loadBreakdownText}>{loadBreakdown.detailLabel}</Text>
       </View>
     </View>
   );
@@ -351,5 +364,19 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontFamily: 'JetBrainsMono_400Regular',
     fontSize: 11,
     color: colors.mutedText,
+  },
+  loadBreakdownBox: {
+    marginTop: 10,
+    backgroundColor: colors.surfaceLight,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.borderGlow,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  loadBreakdownText: {
+    fontFamily: 'JetBrainsMono_400Regular',
+    fontSize: 11,
+    color: colors.neonCyan,
   },
 });

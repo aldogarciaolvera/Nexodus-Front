@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
 import { useTheme } from '../utils/ThemeContext';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import { ThemeColors } from '../utils/theme';
 
 export interface ActionOption {
@@ -19,8 +20,7 @@ interface ActionSheetProps {
 }
 
 export const ActionSheet = ({ visible, onClose, title, subtitle, options, isError }: ActionSheetProps) => {
-  const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
 
   return (
     <Modal
@@ -30,7 +30,13 @@ export const ActionSheet = ({ visible, onClose, title, subtitle, options, isErro
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
+        <TouchableOpacity
+          style={styles.backdrop}
+          activeOpacity={1}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar menú de opciones"
+        />
         <View style={styles.content}>
           {(title || subtitle) && (
             <View style={styles.header}>
@@ -41,7 +47,13 @@ export const ActionSheet = ({ visible, onClose, title, subtitle, options, isErro
 
           <View style={styles.actionRow}>
             {!isError && (
-              <TouchableOpacity style={styles.cancelBtn} activeOpacity={0.8} onPress={onClose}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                activeOpacity={0.8}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Cancelar"
+              >
                 <Text style={styles.cancelText}>CANCELAR</Text>
               </TouchableOpacity>
             )}
@@ -52,6 +64,8 @@ export const ActionSheet = ({ visible, onClose, title, subtitle, options, isErro
                   key={index}
                   style={[styles.optionBtn, index === options.length - 1 && styles.lastOptionBtn]}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={option.label}
                   onPress={() => {
                     onClose();
                     setTimeout(() => {

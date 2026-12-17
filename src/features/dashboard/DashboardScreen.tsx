@@ -9,11 +9,12 @@ import { FinanceCard } from './components/FinanceCard';
 import { IdeasCard } from './components/IdeasCard';
 import { WorkoutCard } from './components/WorkoutCard';
 import { useTheme } from '../../utils/ThemeContext';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { ThemeColors } from '../../utils/theme';
 
 export const DashboardScreen = () => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
 
   return (
     <SafeAreaView style={styles.safeArea}>

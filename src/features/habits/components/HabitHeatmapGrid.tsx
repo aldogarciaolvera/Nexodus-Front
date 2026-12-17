@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Text } from 'react-native';
 import { HabitDayCellDto, getLocalDateString } from '../../../services/habit.service';
 import { useTheme } from '../../../utils/ThemeContext';
@@ -10,6 +10,8 @@ interface HabitHeatmapGridProps {
   cellGap?: number;
   scrollable?: boolean;
   showDayLabels?: boolean;
+  selectedDate?: string | null;
+  autoScrollToEnd?: boolean;
   onPressCell?: (cell: HabitDayCellDto) => void;
 }
 
@@ -22,9 +24,17 @@ export const HabitHeatmapGrid: React.FC<HabitHeatmapGridProps> = ({
   cellGap = 3,
   scrollable = false,
   showDayLabels = false,
+  selectedDate = null,
+  autoScrollToEnd = true,
   onPressCell,
 }) => {
   const theme = useTheme();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const hasAutoScrolledRef = useRef(false);
+
+  useEffect(() => {
+    hasAutoScrolledRef.current = false;
+  }, [history.length]);
 
   // Group cells into columns of 7 days (Monday to Sunday)
   const columns = useMemo(() => {
@@ -107,7 +117,11 @@ export const HabitHeatmapGrid: React.FC<HabitHeatmapGridProps> = ({
     }
 
     const isCellToday = cell.isToday || cell.date === getLocalDateString();
-    if (isCellToday) {
+    const isCellSelected = Boolean(selectedDate && cell.date === selectedDate);
+    if (isCellSelected) {
+      cellBorder = theme.colors.white;
+      borderWidth = 2;
+    } else if (isCellToday) {
       cellBorder = theme.colors.white;
       borderWidth = 1.5;
     }
@@ -181,9 +195,16 @@ export const HabitHeatmapGrid: React.FC<HabitHeatmapGridProps> = ({
   if (scrollable) {
     return (
       <ScrollView
+        ref={scrollViewRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        onContentSizeChange={() => {
+          if (autoScrollToEnd && !hasAutoScrolledRef.current) {
+            hasAutoScrolledRef.current = true;
+            scrollViewRef.current?.scrollToEnd({ animated: false });
+          }
+        }}
       >
         {content}
       </ScrollView>

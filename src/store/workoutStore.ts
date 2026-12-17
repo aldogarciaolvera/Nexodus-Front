@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { AppState, AppStateStatus } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { localStorage } from '../utils/localStorage';
+import { logger } from '../utils/logger';
 import { 
   Routine, 
   WorkoutSessionDto, 
@@ -25,9 +26,9 @@ interface PersistedWorkoutState {
 async function saveWorkoutStateToStorage(state: Partial<PersistedWorkoutState>) {
   try {
     if (!state.isActive) {
-      await SecureStore.deleteItemAsync(STORE_KEY_WORKOUT_PERSIST);
+      await localStorage.removeItem(STORE_KEY_WORKOUT_PERSIST);
     } else {
-      await SecureStore.setItemAsync(STORE_KEY_WORKOUT_PERSIST, JSON.stringify(state));
+      await localStorage.setItem(STORE_KEY_WORKOUT_PERSIST, JSON.stringify(state));
     }
   } catch {
     // Ignore storage errors safely
@@ -36,7 +37,7 @@ async function saveWorkoutStateToStorage(state: Partial<PersistedWorkoutState>) 
 
 async function loadWorkoutStateFromStorage(): Promise<PersistedWorkoutState | null> {
   try {
-    const raw = await SecureStore.getItemAsync(STORE_KEY_WORKOUT_PERSIST);
+    const raw = await localStorage.getItem(STORE_KEY_WORKOUT_PERSIST);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -94,6 +95,7 @@ interface WorkoutState {
   deleteSet: (setId: string) => Promise<void>;
   completeSet: (exerciseId: string) => void;
   updateExerciseWeight: (index: number, weight: number) => void;
+  persistExerciseWeight: (index: number, weight: number) => Promise<void>;
   
   // Rest Timer
   startRestTimer: (seconds: number) => void;
@@ -330,7 +332,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
       ensureTimerRunning();
       return createdSession;
     } catch (err) {
-      console.error('Failed to start workout session on backend:', err);
+      logger.error('Failed to start workout session on backend:', err);
       // Fallback local start
       const now = Date.now();
       set({
@@ -425,7 +427,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
       try {
         await gymService.cancelWorkoutSession(session.id);
       } catch (err) {
-        console.error('Failed to cancel workout on backend:', err);
+        logger.error('Failed to cancel workout on backend:', err);
       }
     }
     get().endWorkout();
@@ -443,7 +445,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
       get().endWorkout();
       return finished;
     } catch (err) {
-      console.error('Failed to finish workout on backend:', err);
+      logger.error('Failed to finish workout on backend:', err);
       throw err;
     }
   },
@@ -538,7 +540,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
 
       return logged;
     } catch (err) {
-      console.error('Failed to log set to backend:', err);
+      logger.error('Failed to log set to backend:', err);
       throw err;
     }
   },
@@ -571,7 +573,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
         };
       });
     } catch (err) {
-      console.error('Failed to delete set from backend:', err);
+      logger.error('Failed to delete set from backend:', err);
       throw err;
     }
   },
@@ -592,16 +594,66 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
     set((state) => {
       if (!state.activeRoutine) return state;
       const newExercises = [...state.activeRoutine.exercises];
-      if (newExercises[index]) {
-        newExercises[index] = { ...newExercises[index], weight };
+      const targetEx = newExercises[index];
+      if (!targetEx) return state;
+
+      newExercises[index] = { ...targetEx, weight };
+
+      // Also update uncompleted sets for this exercise so the live HUD reflects the new weight immediately
+      let updatedSession = state.session;
+      if (updatedSession?.sets) {
+        updatedSession = {
+          ...updatedSession,
+          sets: updatedSession.sets.map((s) =>
+            s.exerciseId === targetEx.exerciseId && !s.isCompleted
+              ? { ...s, weightKg: weight }
+              : s
+          ),
+        };
       }
+
       return {
         activeRoutine: {
           ...state.activeRoutine,
-          exercises: newExercises
-        }
+          exercises: newExercises,
+        },
+        session: updatedSession,
       };
     });
+  },
+
+  persistExerciseWeight: async (index, weight) => {
+    const safeWeight = Math.max(0, Math.round(weight * 100) / 100);
+    get().updateExerciseWeight(index, safeWeight);
+
+    const { activeRoutine } = get();
+    if (!activeRoutine?.id || activeRoutine.isTemplate) return;
+
+    try {
+      await gymService.updateRoutine(activeRoutine.id, {
+        name: activeRoutine.name,
+        description: activeRoutine.description || '',
+        difficultyLevel: activeRoutine.difficultyLevel || 'Intermedio',
+        targetDay: activeRoutine.targetDay,
+        isAiGenerated: activeRoutine.isAiGenerated,
+        warmupMinutes: activeRoutine.warmupMinutes,
+        warmupExercises: activeRoutine.warmupExercises,
+        includeCardio: activeRoutine.includeCardio,
+        cardioMinutes: activeRoutine.cardioMinutes,
+        cardioType: activeRoutine.cardioType,
+        routineType: activeRoutine.routineType,
+        purpose: activeRoutine.purpose,
+        exercises: activeRoutine.exercises.map((e) => ({
+          exerciseId: e.exerciseId,
+          sets: e.sets,
+          reps: e.reps,
+          weight: e.weight || 0,
+          restTimeInSeconds: e.restTimeInSeconds,
+        })),
+      });
+    } catch (err) {
+      logger.error('Failed to persist adjusted routine weight:', err);
+    }
   },
 
   // Rest Timer Controls

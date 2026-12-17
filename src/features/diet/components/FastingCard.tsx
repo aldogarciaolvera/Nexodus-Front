@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock, Play, Square } from 'lucide-react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { logger } from '../../../utils/logger';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { dietService, FastingStatus } from '../../../services/diet.service';
 import { queryKeys } from '../../../services/queryKeys';
@@ -16,7 +18,7 @@ interface FastingCardProps {
 
 export const FastingCard: React.FC<FastingCardProps> = ({ fastingProtocol = '16:8' }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const queryClient = useQueryClient();
   const showAlert = useAlertStore((state) => state.showAlert);
 
@@ -90,7 +92,7 @@ export const FastingCard: React.FC<FastingCardProps> = ({ fastingProtocol = '16:
         const res = await dietService.startFasting(targetHours, effectiveProtocol);
         return res;
       } catch (err) {
-        console.warn('Backend start fasting fallback to local store:', err);
+        logger.warn('Backend start fasting fallback to local store:', err);
         return {
           isActive: true,
           startTime: new Date().toISOString(),
@@ -118,7 +120,7 @@ export const FastingCard: React.FC<FastingCardProps> = ({ fastingProtocol = '16:
         const res = await dietService.stopFasting();
         return res;
       } catch (err) {
-        console.warn('Backend stop fasting fallback to local store:', err);
+        logger.warn('Backend stop fasting fallback to local store:', err);
         return {
           isActive: false,
         };

@@ -28,6 +28,8 @@ import {
 } from 'lucide-react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
+import { queryKeys } from '../../../services/queryKeys';
 import { ThemeColors } from '../../../utils/theme';
 import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 import {
@@ -42,6 +44,7 @@ import {
 } from '../../../services/cardio.service';
 import { useAlertStore } from '../../../store/alertStore';
 import { Skeleton } from '../../../components/Skeleton';
+import { ErrorState } from '../../../components/ErrorState';
 
 interface CardioViewProps {
   userWeightKg?: number;
@@ -77,7 +80,7 @@ const formatDuration = (secs: number) => {
 
 export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const queryClient = useQueryClient();
   const showAlert = useAlertStore((s) => s.showAlert);
 
@@ -122,8 +125,13 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
     handleFocusKey: handleLiveFocusKey,
   } = useSafeKeyboardScroll(140, 40);
 
-  const { data: sessions = [], isLoading: loadingSessions } = useQuery({
-    queryKey: ['cardio', 'sessions'],
+  const {
+    data: sessions = [],
+    isLoading: loadingSessions,
+    isError: isErrorSessions,
+    refetch: refetchSessions,
+  } = useQuery({
+    queryKey: queryKeys.gym.cardioSessions,
     queryFn: () => cardioService.getSessions(15),
     staleTime: 2 * 60 * 1000,
   });
@@ -147,7 +155,7 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
   const saveSessionMutation = useMutation({
     mutationFn: cardioService.saveSession,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cardio', 'sessions'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.gym.cardioSessions });
       showAlert(
         'Cardio Guardado',
         'Tu sesión y cambios de estado quedaron registrados en el historial.',
@@ -429,6 +437,12 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
       <Text style={styles.sectionTitle}>HISTORIAL DE CARDIO</Text>
       {loadingSessions ? (
         <Skeleton width="100%" height={90} borderRadius={16} />
+      ) : isErrorSessions && sessions.length === 0 ? (
+        <ErrorState
+          compact
+          title="No se pudo cargar el historial de cardio"
+          onRetry={() => refetchSessions()}
+        />
       ) : sessions.length === 0 ? (
         <View style={styles.card}>
           <Text style={styles.mutedDesc}>

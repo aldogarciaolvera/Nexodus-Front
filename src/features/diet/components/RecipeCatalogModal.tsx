@@ -27,6 +27,7 @@ import {
 import { Image } from 'expo-image';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { useAlertStore } from '../../../store/alertStore';
 import { queryKeys } from '../../../services/queryKeys';
@@ -56,7 +57,7 @@ export const RecipeCatalogModal: React.FC<RecipeCatalogModalProps> = ({
   selectedDate,
 }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const showAlert = useAlertStore((state) => state.showAlert);
   const queryClient = useQueryClient();
 
@@ -100,18 +101,18 @@ export const RecipeCatalogModal: React.FC<RecipeCatalogModalProps> = ({
       date: string;
       mealType: string;
       servings: number;
-      fallbackRecipe?: any;
+      fallbackRecipe?: Parameters<typeof recipeService.logRecipeAsMeal>[0]['fallbackRecipe'];
     }) => recipeService.logRecipeAsMeal(data),
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.daily(vars.date) });
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.pantry });
-      queryClient.invalidateQueries({ queryKey: ['recipes'] });
-      queryClient.invalidateQueries({ queryKey: ['dietFoods'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.recipesAll });
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.foodsAll });
       showAlert('Plato Registrado', `"${selectedRecipe?.name}" agregado a tu diario, alimentos añadidos al catálogo e inventario actualizado.`, 'success');
       setSelectedRecipe(null);
       onClose();
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       showAlert('Error', e?.message || 'No se pudo registrar la receta en el diario.', 'error');
     },
     onSettled: () => {

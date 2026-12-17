@@ -16,6 +16,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X, Search, ScanBarcode, Plus, Utensils, Check, Camera, Pencil, Scale } from 'lucide-react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { dietService, Food } from '../../../services/diet.service';
 import { openFoodFactsService } from '../../../services/openFoodFacts.service';
@@ -182,7 +183,7 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   onSelectFood,
 }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const showAlert = useAlertStore((state) => state.showAlert);
   const queryClient = useQueryClient();

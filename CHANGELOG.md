@@ -1,3 +1,12 @@
+## [0.1.4] - 2026-12-17
+
+### Features
+
+- actualizacion de dependencias
+- actualizaciond e proyecto con revision de skills
+- borrado de boton que no funcionaba en habitos
+- cambios en rutinas
+
 ## [0.1.3] - 2026-11-25
 
 ### Features

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Platform, TouchableOpacity, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../utils/ThemeContext';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { ThemeColors } from '../../utils/theme';
 import { useQuery } from '@tanstack/react-query';
 import { FinanceService, FinanceSummary, FinanceTransaction } from '../../services/finance.service';
@@ -17,7 +18,7 @@ import { TransactionModal } from './components/TransactionModal';
 
 export const FinanceScreen = () => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   
   const [modalVisible, setModalVisible] = useState(false);
   

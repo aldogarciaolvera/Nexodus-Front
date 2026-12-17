@@ -27,12 +27,14 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { gymService, Routine, RoutineExercise, Exercise } from '../../../services/gym.service';
 import { useAlertStore } from '../../../store/alertStore';
 import { queryKeys } from '../../../services/queryKeys';
 import { AppNavigationProp } from '../../../utils/navigation';
 import { Skeleton } from '../../../components/Skeleton';
+import { ErrorState } from '../../../components/ErrorState';
 import { translateBodyPart, translateMuscle } from '../../../utils/gymTranslations';
 
 interface StretchingViewProps {
@@ -51,7 +53,7 @@ const getExerciseDetails = (item?: RoutineExercise): Exercise | undefined => {
 
 export const StretchingView: React.FC<StretchingViewProps> = ({ personalStretchingRoutines }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation<AppNavigationProp>();
   const queryClient = useQueryClient();
   const showAlert = useAlertStore((s) => s.showAlert);
@@ -63,8 +65,8 @@ export const StretchingView: React.FC<StretchingViewProps> = ({ personalStretchi
   const [secondsLeft, setSecondsLeft] = useState(30);
   const [isPaused, setIsPaused] = useState(false);
 
-  const { data: templates = [], isLoading } = useQuery({
-    queryKey: ['gym', 'stretchingTemplates'],
+  const { data: templates = [], isLoading, isError, refetch } = useQuery({
+    queryKey: queryKeys.gym.stretchingTemplates,
     queryFn: gymService.getStretchingTemplates,
     staleTime: 10 * 60 * 1000,
   });
@@ -125,15 +127,28 @@ export const StretchingView: React.FC<StretchingViewProps> = ({ personalStretchi
     return () => clearInterval(timer);
   }, [activeRoutine, isPaused, currentIdx, showAlert]);
 
-  const startGuidedSession = (routine: Routine) => {
-    if (!routine.exercises || routine.exercises.length === 0) {
+  const startGuidedSession = async (routine: Routine) => {
+    let targetRoutine = routine;
+    if ((!targetRoutine.exercises || targetRoutine.exercises.length === 0) && targetRoutine.id) {
+      try {
+        targetRoutine = await queryClient.fetchQuery({
+          queryKey: queryKeys.gym.routine(targetRoutine.id),
+          queryFn: () => gymService.getRoutineById(targetRoutine.id),
+          staleTime: 10 * 60 * 1000,
+        });
+      } catch {
+        showAlert('Error', 'No se pudieron cargar las posturas de esta rutina.', 'error');
+        return;
+      }
+    }
+    if (!targetRoutine.exercises || targetRoutine.exercises.length === 0) {
       showAlert('Sin ejercicios', 'Esta rutina de estiramiento no tiene ejercicios aún.', 'info');
       return;
     }
     setPreviewRoutine(null);
-    setActiveRoutine(routine);
+    setActiveRoutine(targetRoutine);
     setCurrentIdx(0);
-    setSecondsLeft(routine.exercises[0]?.reps || 30);
+    setSecondsLeft(targetRoutine.exercises[0]?.reps || 30);
     setIsPaused(false);
   };
 
@@ -218,7 +233,7 @@ export const StretchingView: React.FC<StretchingViewProps> = ({ personalStretchi
                 </Text>
               </View>
               <Text style={styles.metaMono}>
-                {r.exercises?.length || 0} posturas • {r.difficultyLevel || 'Principiante'}
+                {r.exerciseCount ?? r.exercises?.length ?? 0} posturas • {r.difficultyLevel || 'Principiante'}
               </Text>
             </View>
             <Text style={styles.cardTitle}>{r.name}</Text>
@@ -282,6 +297,12 @@ export const StretchingView: React.FC<StretchingViewProps> = ({ personalStretchi
           <Skeleton width="100%" height={120} borderRadius={16} />
           <Skeleton width="100%" height={120} borderRadius={16} />
         </View>
+      ) : isError && templates.length === 0 ? (
+        <ErrorState
+          compact
+          title="No se pudieron cargar las plantillas"
+          onRetry={() => refetch()}
+        />
       ) : (
         filteredTemplates.map((tpl) => {
           const { label: purposeLabel, key: templateKey } = parseTemplatePurpose(tpl.purpose);

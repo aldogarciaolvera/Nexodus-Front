@@ -40,7 +40,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
   const [selectedHabitForDetail, setSelectedHabitForDetail] = useState<HabitDto | null>(null);
   const [editingHabit, setEditingHabit] = useState<HabitDto | null>(null);
 
-  const isModalVisible = isCreateModalOpen ?? internalCreateModalVisible;
+  const isModalVisible = Boolean(isCreateModalOpen) || internalCreateModalVisible;
 
   const handleCloseModal = () => {
     setInternalCreateModalVisible(false);
@@ -184,21 +184,8 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
             Comienza tu Primera Racha
           </Text>
           <Text style={[styles.emptySubtitle, { color: theme.colors.mutedText }]}>
-            Crea hábitos positivos o rompe vicios con seguimiento visual en cuadrícula diaria estilo HabitKit.
+            Crea hábitos positivos o rompe vicios con seguimiento visual en cuadrícula.
           </Text>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {
-              setEditingHabit(null);
-              setInternalCreateModalVisible(true);
-            }}
-            style={[styles.createFirstBtn, { backgroundColor: theme.colors.neonCyan }]}
-          >
-            <Plus size={16} color={theme.colors.obsidian} />
-            <Text style={[styles.createFirstBtnText, { color: theme.colors.obsidian }]}>
-              Crear Nuevo Hábito
-            </Text>
-          </TouchableOpacity>
         </View>
       ) : (
         <View style={{ marginTop: 8 }}>
@@ -231,8 +218,11 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
         visible={!!selectedHabitForDetail}
         onClose={() => setSelectedHabitForDetail(null)}
         onEdit={(h) => {
+          setSelectedHabitForDetail(null);
           setEditingHabit(h);
-          setInternalCreateModalVisible(true);
+          setTimeout(() => {
+            setInternalCreateModalVisible(true);
+          }, 120);
         }}
         onDelete={handleDeleteHabit}
       />
@@ -298,18 +288,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 18,
-  },
-  createFirstBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  createFirstBtnText: {
-    fontSize: 13,
-    fontFamily: 'Geist-Bold',
-    fontWeight: '700',
-  },
+  }
 });

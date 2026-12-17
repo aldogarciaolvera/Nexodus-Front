@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { useTheme } from '../utils/ThemeContext';
@@ -74,7 +74,7 @@ export interface BottomNavProps {
 export const BottomNav = ({ state, descriptors, navigation, activeTab, onTabPress }: BottomNavProps) => {
   const theme = useTheme();
   const { isDarkMode } = theme;
-  const styles = createStyles(theme.colors, isDarkMode);
+  const styles = useMemo(() => createStyles(theme.colors, isDarkMode), [theme.colors, isDarkMode]);
 
   // Modo carrusel desacoplado (activeTab / onTabPress)
   if (activeTab && onTabPress) {
@@ -151,6 +151,7 @@ export const BottomNav = ({ state, descriptors, navigation, activeTab, onTabPres
                 onPress={onPress}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isFocused }}
+                accessibilityLabel={`Pestaña ${LABELS[route.name as keyof typeof LABELS] || route.name}`}
               >
                 <View style={styles.iconContainer}>
                   {ICONS[route.name as keyof typeof ICONS](isFocused, theme.colors)}

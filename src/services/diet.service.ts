@@ -169,8 +169,8 @@ export const dietService = {
       const response = await apiFetch('/api/diet/target');
       if (response.status === 404) return null;
       return await handleResponse(response);
-    } catch (e: any) {
-      if (e.message?.includes('404')) return null;
+    } catch (e: unknown) {
+      if (e instanceof Error && e.message.includes('404')) return null;
       throw e;
     }
   },
@@ -207,8 +207,8 @@ export const dietService = {
         return { date, meals: [], consumedCalories: 0, consumedProtein: 0, consumedCarbs: 0, consumedFat: 0, consumedWaterMl: 0 };
       }
       return await handleResponse(response);
-    } catch (e: any) {
-      if (e.message?.includes('404')) {
+    } catch (e: unknown) {
+      if (e instanceof Error && e.message.includes('404')) {
         return { date, meals: [], consumedCalories: 0, consumedProtein: 0, consumedCarbs: 0, consumedFat: 0, consumedWaterMl: 0 };
       }
       throw e;

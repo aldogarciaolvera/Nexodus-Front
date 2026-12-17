@@ -8,6 +8,7 @@ import { useAlertStore, AlertState } from '../../../store/alertStore';
 import { queryKeys } from '../../../services/queryKeys';
 import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 import { useTheme } from '../../../utils/ThemeContext';
+import { logger } from '../../../utils/logger';
 import { ThemeColors } from '../../../utils/theme';
 
 interface ProfileEditModalProps {
@@ -74,7 +75,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
             }
           }
         } catch (e) {
-          console.error('Error refreshing token after profile update', e);
+          logger.error('Error refreshing token after profile update', e);
         }
       }
       
@@ -82,7 +83,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
       showAlert('Perfil Actualizado', 'Tus cambios fueron guardados exitosamente', 'success');
     },
     onError: (e) => {
-      console.error('Error updating profile:', e);
+      logger.error('Error updating profile:', e);
       showAlert('Error', 'No se pudo guardar el perfil', 'error');
     }
   });

@@ -1,4 +1,5 @@
 import { Camera } from 'expo-camera';
+import { logger } from './logger';
 
 /**
  * Solicita permisos de cámara de manera segura.
@@ -13,7 +14,7 @@ export async function requestCameraPermissions(): Promise<boolean> {
     const { status } = await Camera.requestCameraPermissionsAsync();
     return status === 'granted';
   } catch (error) {
-    console.warn('Error al solicitar permisos de cámara:', error);
+    logger.warn('Error al solicitar permisos de cámara:', error);
     return false;
   }
 }
@@ -26,7 +27,7 @@ export async function checkCameraPermissions(): Promise<boolean> {
     const { status } = await Camera.getCameraPermissionsAsync();
     return status === 'granted';
   } catch (error) {
-    console.warn('Error al verificar permisos de cámara:', error);
+    logger.warn('Error al verificar permisos de cámara:', error);
     return false;
   }
 }

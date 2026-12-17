@@ -5,6 +5,7 @@ import { UserService, UserProfile } from '../../../services/user.service';
 import { queryKeys } from '../../../services/queryKeys';
 import { useAlertStore, AlertState } from '../../../store/alertStore';
 import { useTheme } from '../../../utils/ThemeContext';
+import { logger } from '../../../utils/logger';
 import { ThemeColors } from '../../../utils/theme';
 import { 
   BiologicalSex, 
@@ -164,7 +165,7 @@ export const DietOnboardingView: React.FC<DietOnboardingViewProps> = ({
         queryClient.invalidateQueries({ queryKey: queryKeys.diet.target });
         queryClient.invalidateQueries({ queryKey: queryKeys.diet.daily() });
       } catch (apiErr) {
-        console.warn('Backend diet target sync failed (continuing with local store):', apiErr);
+        logger.warn('Backend diet target sync failed (continuing with local store):', apiErr);
       }
 
       if (onCompleted) {

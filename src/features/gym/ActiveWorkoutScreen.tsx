@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../utils/ThemeContext';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { ThemeColors } from '../../utils/theme';
 import { useWorkoutStore } from '../../store/workoutStore';
 import { useNavigation } from '@react-navigation/native';
@@ -36,6 +37,7 @@ import { gymService, SetType, WorkoutSetDto } from '../../services/gym.service';
 import { RootStackParamList } from '../../utils/navigation';
 import { queryKeys } from '../../services/queryKeys';
 import { translateBodyPart, translateMuscle } from '../../utils/gymTranslations';
+import { describeExerciseLoad } from '../../utils/weightRecommendation';
 import { SetRowItem } from './components/SetRowItem';
 import { RestTimerOverlay } from './components/RestTimerOverlay';
 import { PlateCalculatorModal } from './components/PlateCalculatorModal';
@@ -57,7 +59,7 @@ const WorkoutTimer = React.memo(({ style }: { style: any }) => {
 
 export const ActiveWorkoutScreen = () => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const queryClient = useQueryClient();
 
@@ -74,6 +76,7 @@ export const ActiveWorkoutScreen = () => {
     setExerciseIndex,
     logSet,
     deleteSet,
+    persistExerciseWeight,
     finishWorkout,
     cancelWorkout,
     startRestTimer,
@@ -182,6 +185,21 @@ export const ActiveWorkoutScreen = () => {
   });
 
   const displayExercise = fullExerciseData || currentRoutineExercise?.exercise;
+  const activeWeightKg = currentRoutineExercise?.weight || 0;
+  const activeLoadBreakdown = useMemo(
+    () => describeExerciseLoad(displayExercise, activeWeightKg),
+    [displayExercise, activeWeightKg]
+  );
+
+  const handleAdjustActiveWeight = async (delta: number) => {
+    if (!currentRoutineExercise) return;
+    const nextWeight = Math.max(0, Math.round((activeWeightKg + delta) * 100) / 100);
+    await persistExerciseWeight(currentExerciseIndex, nextWeight);
+    queryClient.invalidateQueries({ queryKey: queryKeys.gym.routines });
+    if (activeRoutine?.id) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.gym.routine(activeRoutine.id) });
+    }
+  };
 
   // Determine if the exercise is performed with a barbell to conditionally show plate calculator
   const isBarbellExercise = useMemo(() => {
@@ -576,6 +594,43 @@ export const ActiveWorkoutScreen = () => {
               ) : null}
             </View>
 
+            {/* Clear Load Breakdown & Live Weight Adjuster (auto-saved for next session) */}
+            {activeLoadBreakdown.category !== 'bodyweight' && (
+              <View style={styles.loadGuideBox}>
+                <View style={styles.loadGuideTop}>
+                  <Text style={styles.loadGuideLabel}>
+                    {activeLoadBreakdown.category === 'dumbbell'
+                      ? 'CARGA POR MANO'
+                      : activeLoadBreakdown.category === 'barbell'
+                        ? 'DISCOS POR LADO'
+                        : 'CARGA EN MÁQUINA'}
+                  </Text>
+                  <Text style={styles.loadGuideSavedTag}>SE GUARDA PARA LA PRÓXIMA</Text>
+                </View>
+                <Text style={styles.loadGuideDetail}>{activeLoadBreakdown.detailLabel}</Text>
+                <View style={styles.loadAdjustRow}>
+                  <TouchableOpacity
+                    style={styles.loadAdjustBtn}
+                    onPress={() => handleAdjustActiveWeight(-activeLoadBreakdown.stepKg)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={styles.loadAdjustBtnText}>
+                      − {activeLoadBreakdown.stepKg} kg (Más ligero)
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.loadAdjustBtn, styles.loadAdjustBtnPlus]}
+                    onPress={() => handleAdjustActiveWeight(activeLoadBreakdown.stepKg)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.loadAdjustBtnText, { color: theme.colors.neonCyan }]}>
+                      + {activeLoadBreakdown.stepKg} kg (Más pesado)
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
             {/* Quick Actions Row: Plate Calculator (Barbell only) + Technique & Anatomy Guide */}
             <View style={styles.toolsRow}>
               {isBarbellExercise ? (
@@ -872,6 +927,60 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: 'Geist_700Bold',
       fontSize: 14,
       color: colors.obsidian,
+    },
+    loadGuideBox: {
+      marginTop: 12,
+      backgroundColor: colors.surfaceLight,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.borderGlow,
+      padding: 12,
+      gap: 8,
+    },
+    loadGuideTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    loadGuideLabel: {
+      fontFamily: 'JetBrainsMono_500Medium',
+      fontSize: 10,
+      color: colors.mutedText,
+      letterSpacing: 0.7,
+    },
+    loadGuideSavedTag: {
+      fontFamily: 'JetBrainsMono_500Medium',
+      fontSize: 9,
+      color: colors.neonCyan,
+      letterSpacing: 0.5,
+    },
+    loadGuideDetail: {
+      fontFamily: 'JetBrainsMono_600SemiBold',
+      fontSize: 12.5,
+      color: colors.text,
+    },
+    loadAdjustRow: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    loadAdjustBtn: {
+      flex: 1,
+      paddingVertical: 8,
+      paddingHorizontal: 8,
+      borderRadius: 10,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.borderGlow,
+      alignItems: 'center',
+    },
+    loadAdjustBtnPlus: {
+      borderColor: 'rgba(0, 240, 255, 0.35)',
+      backgroundColor: 'rgba(0, 240, 255, 0.08)',
+    },
+    loadAdjustBtnText: {
+      fontFamily: 'Geist_600SemiBold',
+      fontSize: 11.5,
+      color: colors.text,
     },
     safeArea: {
       flex: 1,

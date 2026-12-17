@@ -29,10 +29,10 @@ export const IdeaDetailsModal = ({ visible, onClose, idea }: IdeaDetailsModalPro
   const queryClient = useQueryClient();
 
   const [newItemText, setNewItemText] = useState('');
-  const [localChecklist, setLocalChecklist] = useState<any[]>([]);
+  const [localChecklist, setLocalChecklist] = useState<{ id: string; text: string; isCompleted: boolean }[]>([]);
   const { keyboardHeight } = useSafeKeyboardScroll(24, 0);
 
-  const sortChecklistPendingFirst = (items: any[]) =>
+  const sortChecklistPendingFirst = (items: { id: string; text: string; isCompleted: boolean }[]) =>
     [...items].sort((a, b) => Number(Boolean(a.isCompleted)) - Number(Boolean(b.isCompleted)));
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export const IdeaDetailsModal = ({ visible, onClose, idea }: IdeaDetailsModalPro
   }, [idea]);
 
   const updateMutation = useMutation({
-    mutationFn: (updatedChecklist: any[]) => {
+    mutationFn: (updatedChecklist: { id: string; text: string; isCompleted: boolean }[]) => {
       if (!idea) return Promise.reject();
       return journalService.update(idea.id, {
         title: idea.title,

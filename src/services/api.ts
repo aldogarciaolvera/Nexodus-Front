@@ -3,12 +3,13 @@ import { useAuthStore } from '../store/authStore';
 let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
 
-export const normalizeErrorMessage = (err: any): string => {
+export const normalizeErrorMessage = (err: unknown): string => {
   if (!err) return 'Ocurrió un error inesperado al procesar la solicitud.';
 
-  const rawMessage = typeof err === 'string' ? err : (err?.message || '');
+  const errObj = typeof err === 'object' ? (err as { message?: string; name?: string }) : null;
+  const rawMessage = typeof err === 'string' ? err : (errObj?.message || '');
   const lowerMsg = rawMessage.toLowerCase();
-  const name = err?.name || '';
+  const name = errObj?.name || '';
 
   // Network / Connection / Host Unreachable / DNS / Native Java exceptions
   if (
@@ -74,7 +75,7 @@ export const apiFetch = async (endpoint: string, options: RequestInit & { timeou
     const response = await fetch(`${API_URL}${endpoint}`, {
       ...options,
       headers,
-      signal: controller.signal as any,
+      signal: controller.signal,
     });
     
     clearTimeout(timeoutId);
@@ -85,13 +86,16 @@ export const apiFetch = async (endpoint: string, options: RequestInit & { timeou
         if (!isRefreshing) {
           isRefreshing = true;
           refreshPromise = new Promise(async (resolve) => {
+            const refreshController = new AbortController();
+            const refreshTimeoutId = setTimeout(() => refreshController.abort(), 15000);
             try {
               // ALWAYS GET THE FRESH ACCESS TOKEN HERE to ensure we're sending the latest one
               const currentAccessToken = useAuthStore.getState().accessToken;
               const refreshResponse = await fetch(`${API_URL}/api/auth/refresh`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token: currentAccessToken, refreshToken })
+                body: JSON.stringify({ token: currentAccessToken, refreshToken }),
+                signal: refreshController.signal,
               });
               
               if (refreshResponse.ok) {
@@ -109,10 +113,11 @@ export const apiFetch = async (endpoint: string, options: RequestInit & { timeou
                 await logout();
                 resolve(false);
               }
-            } catch (error) {
+            } catch {
               await logout();
               resolve(false);
             } finally {
+              clearTimeout(refreshTimeoutId);
               isRefreshing = false;
               refreshPromise = null;
             }
@@ -122,10 +127,20 @@ export const apiFetch = async (endpoint: string, options: RequestInit & { timeou
         const refreshSuccess = await refreshPromise;
         
         if (refreshSuccess) {
-          // Retry original request with new token
+          // Retry original request with new token and fresh timeout
           const freshAccessToken = useAuthStore.getState().accessToken;
           headers.Authorization = `Bearer ${freshAccessToken}`;
-          return fetch(`${API_URL}${endpoint}`, { ...options, headers });
+          const retryController = new AbortController();
+          const retryTimeoutId = setTimeout(() => retryController.abort(), requestTimeout);
+          try {
+            return await fetch(`${API_URL}${endpoint}`, {
+              ...options,
+              headers,
+              signal: retryController.signal,
+            });
+          } finally {
+            clearTimeout(retryTimeoutId);
+          }
         }
       } else {
         await logout();
@@ -133,7 +148,7 @@ export const apiFetch = async (endpoint: string, options: RequestInit & { timeou
     }
 
     return response;
-  } catch (err: any) {
+  } catch (err: unknown) {
     clearTimeout(timeoutId);
     throw new Error(normalizeErrorMessage(err));
   }
