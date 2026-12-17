@@ -24,12 +24,15 @@ export interface RoutineExercise {
   weight?: number; // Added weight property
   restTimeInSeconds: number;
   exercise?: Exercise;
+  exerciseDetails?: Exercise;
 }
 
 export interface WarmupExercise {
   name: string;
   durationSeconds: number;
   focus?: string;
+  exerciseId?: string;
+  thumbUrl?: string;
 }
 
 export interface Routine {
@@ -86,6 +89,7 @@ export interface GenerateAiRoutineRequest {
   includeCardio?: boolean;
   cardioMinutes?: number;
   cardioType?: string;
+  routineType?: 'Strength' | 'Stretching';
 }
 
 export interface SwapAiExerciseRequest {
@@ -96,6 +100,7 @@ export interface SwapAiExerciseRequest {
   goal: AiRoutineGoal;
   difficultyLevel: string;
   routineName?: string;
+  routineType?: 'Strength' | 'Stretching';
 }
 
 export interface GeneratedAiRoutineExercise {

@@ -6,6 +6,7 @@ import { Category, CategoryService } from '../../../services/category.service';
 import { ActionSheet } from '../../../components/ActionSheet';
 import { useMutation } from '@tanstack/react-query';
 import { useAlertStore, AlertState } from '../../../store/alertStore';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 
 interface CategoryModalProps {
   visible: boolean;
@@ -21,6 +22,12 @@ export const CategoryModal = ({ visible, onClose, editingCategory, onSuccess }: 
   const [categoryName, setCategoryName] = useState('');
   const [categoryDesc, setCategoryDesc] = useState('');
   const [monthlyLimit, setMonthlyLimit] = useState('');
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+    registerFieldLayout,
+    handleFocusKey,
+  } = useSafeKeyboardScroll(120, 24);
 
   const showAlert = useAlertStore((state: AlertState) => state.showAlert);
 
@@ -80,7 +87,7 @@ export const CategoryModal = ({ visible, onClose, editingCategory, onSuccess }: 
     >
       <View style={[styles.overlay]}>
         <KeyboardAvoidingView 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.keyboardView}
         >
           <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
@@ -98,9 +105,16 @@ export const CategoryModal = ({ visible, onClose, editingCategory, onSuccess }: 
                 </TouchableOpacity>
               </View>
 
-              <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <ScrollView
+                ref={scrollViewRef}
+                contentContainerStyle={[styles.scrollContainer, dynamicContentStyle]}
+                keyboardShouldPersistTaps="handled"
+                automaticallyAdjustKeyboardInsets={true}
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+              >
 
-          <View style={styles.inputGroup}>
+          <View style={styles.inputGroup} onLayout={registerFieldLayout('name')}>
             <Text style={styles.label}>Nombre</Text>
             <TextInput
               style={styles.input}
@@ -108,10 +122,11 @@ export const CategoryModal = ({ visible, onClose, editingCategory, onSuccess }: 
               placeholderTextColor={theme.colors.slate600}
               value={categoryName}
               onChangeText={setCategoryName}
+              onFocus={() => handleFocusKey('name', 30)}
             />
           </View>
 
-          <View style={styles.inputGroup}>
+          <View style={styles.inputGroup} onLayout={registerFieldLayout('desc')}>
             <Text style={styles.label}>Descripción (Opcional)</Text>
             <TextInput
               style={styles.input}
@@ -119,10 +134,11 @@ export const CategoryModal = ({ visible, onClose, editingCategory, onSuccess }: 
               placeholderTextColor={theme.colors.slate600}
               value={categoryDesc}
               onChangeText={setCategoryDesc}
+              onFocus={() => handleFocusKey('desc', 30)}
             />
           </View>
 
-          <View style={styles.inputGroup}>
+          <View style={styles.inputGroup} onLayout={registerFieldLayout('limit')}>
             <Text style={styles.label}>Límite Mensual (Opcional)</Text>
             <TextInput
               style={styles.input}
@@ -131,6 +147,7 @@ export const CategoryModal = ({ visible, onClose, editingCategory, onSuccess }: 
               value={monthlyLimit}
               onChangeText={setMonthlyLimit}
               keyboardType="decimal-pad"
+              onFocus={() => handleFocusKey('limit', 30)}
             />
           </View>
 

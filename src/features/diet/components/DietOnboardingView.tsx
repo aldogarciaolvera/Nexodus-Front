@@ -18,7 +18,7 @@ import {
   normalizeHeightCm 
 } from '../../../utils/nutritionCalculator';
 import { useDietStore } from '../../../store/dietStore';
-import { Sparkles, Flame, Droplet, Clock, Check, HelpCircle } from 'lucide-react-native';
+import { Sliders, Flame, Droplet, Clock, Check, HelpCircle } from 'lucide-react-native';
 import { dietService } from '../../../services/diet.service';
 import { DietHelpModal } from './DietHelpModal';
 
@@ -183,7 +183,7 @@ export const DietOnboardingView: React.FC<DietOnboardingViewProps> = ({
       <View style={styles.headerBox}>
         <View style={styles.headerTopRow}>
           <View style={styles.badge}>
-            <Sparkles size={12} color={theme.colors.neonCyan} />
+            <Sliders size={12} color={theme.colors.neonCyan} />
             <Text style={styles.badgeText}>SETUP BIOMÉTRICO</Text>
           </View>
 

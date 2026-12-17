@@ -17,6 +17,7 @@ import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 import { dietService, Meal, MealItem, Food, CreateMealRequest } from '../../../services/diet.service';
 import { useAlertStore } from '../../../store/alertStore';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 import { FoodSearchModal } from './FoodSearchModal';
 
 interface MealFormModalProps {
@@ -55,6 +56,7 @@ export const MealFormModal: React.FC<MealFormModalProps> = ({
   const theme = useTheme();
   const styles = createStyles(theme.colors);
   const showAlert = useAlertStore((state) => state.showAlert);
+  const { scrollViewRef, dynamicContentStyle } = useSafeKeyboardScroll(140, 40);
 
   const [date, setDate] = useState(
     initialDate || getLocalDateString()
@@ -218,10 +220,13 @@ export const MealFormModal: React.FC<MealFormModalProps> = ({
           </View>
 
           <ScrollView
+            ref={scrollViewRef}
             style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, dynamicContentStyle]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardDismissMode="on-drag"
           >
             {/* Meal Type Pills */}
             <View style={styles.pillsContainer}>

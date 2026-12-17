@@ -6,6 +6,7 @@ import { UserService, UserProfile } from '../../../services/user.service';
 import { useAuthStore } from '../../../store/authStore';
 import { useAlertStore, AlertState } from '../../../store/alertStore';
 import { queryKeys } from '../../../services/queryKeys';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 
@@ -31,6 +32,12 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [editPhone, setEditPhone] = useState('');
   const [editWeight, setEditWeight] = useState('');
   const [editHeight, setEditHeight] = useState('');
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+    registerFieldLayout,
+    handleFocusKey,
+  } = useSafeKeyboardScroll(120, 40);
 
   useEffect(() => {
     if (profile) {
@@ -105,8 +112,11 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
           <View style={styles.modalOverlayBackground} />
         </TouchableWithoutFeedback>
         <ScrollView 
-          contentContainerStyle={styles.scrollContainer}
+          ref={scrollViewRef}
+          contentContainerStyle={[styles.scrollContainer, dynamicContentStyle]}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={true}
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.modalContent}>
@@ -151,23 +161,27 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
               placeholderTextColor={theme.colors.slate500}
             />
 
-            <Text style={styles.inputLabel}>Número de Teléfono</Text>
-            <TextInput 
-              style={styles.modalInput}
-              value={editPhone}
-              onChangeText={setEditPhone}
-              placeholder="Teléfono"
-              keyboardType="phone-pad"
-              placeholderTextColor={theme.colors.slate500}
-            />
+            <View onLayout={registerFieldLayout('phone')}>
+              <Text style={styles.inputLabel}>Número de Teléfono</Text>
+              <TextInput 
+                style={styles.modalInput}
+                value={editPhone}
+                onChangeText={setEditPhone}
+                placeholder="Teléfono"
+                keyboardType="phone-pad"
+                placeholderTextColor={theme.colors.slate500}
+                onFocus={() => handleFocusKey('phone', 40)}
+              />
+            </View>
 
-            <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flexDirection: 'row', gap: 12 }} onLayout={registerFieldLayout('metrics')}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.inputLabel}>Peso (kg)</Text>
                 <TextInput 
                   style={styles.modalInput}
                   value={editWeight}
                   onChangeText={setEditWeight}
+                  onFocus={() => handleFocusKey('metrics', 40)}
                   placeholder="70.5"
                   keyboardType="numeric"
                   placeholderTextColor={theme.colors.slate500}

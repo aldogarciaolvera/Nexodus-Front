@@ -7,6 +7,7 @@ import { CheckCircle2, Circle, Plus, X } from 'lucide-react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import journalService from '../../../services/journal.service';
 import { queryKeys } from '../../../services/queryKeys';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 
 interface IdeaDetailsModalProps {
   visible: boolean;
@@ -29,6 +30,7 @@ export const IdeaDetailsModal = ({ visible, onClose, idea }: IdeaDetailsModalPro
 
   const [newItemText, setNewItemText] = useState('');
   const [localChecklist, setLocalChecklist] = useState<any[]>([]);
+  const { keyboardHeight } = useSafeKeyboardScroll(24, 0);
 
   const sortChecklistPendingFirst = (items: any[]) =>
     [...items].sort((a, b) => Number(Boolean(a.isCompleted)) - Number(Boolean(b.isCompleted)));
@@ -85,7 +87,10 @@ export const IdeaDetailsModal = ({ visible, onClose, idea }: IdeaDetailsModalPro
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView 
-        style={styles.overlay}
+        style={[
+          styles.overlay,
+          keyboardHeight > 0 && { justifyContent: 'flex-start', paddingTop: 48, paddingBottom: keyboardHeight + 16 },
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />

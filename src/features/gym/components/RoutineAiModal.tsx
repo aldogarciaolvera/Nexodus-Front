@@ -17,7 +17,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import {
   X,
-  Sparkles,
+  BrainCircuit,
+  Cpu,
   Clock,
   Dumbbell,
   ShieldAlert,
@@ -51,6 +52,7 @@ interface RoutineAiModalProps {
   initialDifficulty?: string;
   userWeightKg?: number;
   userHeightM?: number;
+  routineType?: 'Strength' | 'Stretching';
 }
 
 const QUICK_PROMPTS = [
@@ -64,6 +66,16 @@ const QUICK_PROMPTS = [
   'Glúteo y Femoral',
 ];
 
+const STRETCHING_QUICK_PROMPTS = [
+  'Alivio de espalda y cuello de oficina',
+  'Estiramiento post-entrenamiento de pierna',
+  'Relajación nocturna antes de dormir',
+  'Movilidad completa de cuerpo',
+  'Apertura de cadera e isquiotibiales',
+  'Calentamiento dinámico pre-carrera',
+  'Alivio de rodillas y tren inferior',
+];
+
 const GOALS: { label: string; value: AiRoutineGoal; hint: string }[] = [
   { label: 'Hipertrofia', value: 'Hypertrophy', hint: '8-12 reps • 60-120s' },
   { label: 'Fuerza', value: 'Strength', hint: '3-6 reps • 150-180s' },
@@ -74,6 +86,7 @@ const GOALS: { label: string; value: AiRoutineGoal; hint: string }[] = [
 const DIFFICULTIES = ['Principiante', 'Intermedio', 'Avanzado'];
 
 const DURATIONS = [30, 45, 60, 75];
+const STRETCHING_DURATIONS = [10, 15, 20, 30];
 const WARMUP_OPTIONS = [0, 5, 10, 15];
 const CARDIO_DURATIONS = [10, 15, 20, 30];
 
@@ -86,7 +99,9 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
   initialDifficulty = 'Intermedio',
   userWeightKg,
   userHeightM,
+  routineType = 'Strength',
 }) => {
+  const isStretching = routineType === 'Stretching';
   const theme = useTheme();
   const styles = createStyles(theme.colors);
   const showAlert = useAlertStore((state) => state.showAlert);
@@ -122,9 +137,10 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
       setDifficultyLevel(
         DIFFICULTIES.includes(initialDifficulty) ? initialDifficulty : 'Intermedio'
       );
+      setDurationMinutes(isStretching ? 15 : 60);
       setGeneratedRoutine(null);
     }
-  }, [visible, initialRoutineName, initialDescription, initialDifficulty]);
+  }, [visible, initialRoutineName, initialDescription, initialDifficulty, isStretching]);
 
   // Dynamic keyboard height tracking (Safe Keyboard Pattern)
   useEffect(() => {
@@ -200,18 +216,19 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
     generateMutation.mutate({
       prompt: trimmedPrompt || undefined,
       routineName: trimmedName || undefined,
-      goal,
+      goal: isStretching ? 'Endurance' : goal,
       difficultyLevel,
       durationMinutes,
-      availableEquipment: respectEquipment ? activeEquipmentProfile.availableEquipment : undefined,
-      considerMuscleRecovery: considerRecovery,
-      avoidMuscles: considerRecovery && fatiguedMuscles.length > 0 ? fatiguedMuscles : undefined,
+      availableEquipment: !isStretching && respectEquipment ? activeEquipmentProfile.availableEquipment : undefined,
+      considerMuscleRecovery: !isStretching && considerRecovery,
+      avoidMuscles: !isStretching && considerRecovery && fatiguedMuscles.length > 0 ? fatiguedMuscles : undefined,
       userWeightKg,
       userHeightM,
       excludedExerciseIds: excludedExerciseIds.length > 0 ? excludedExerciseIds : undefined,
-      warmupMinutes: warmupMinutes > 0 ? warmupMinutes : undefined,
-      includeCardio,
-      cardioMinutes: includeCardio ? cardioMinutes : undefined,
+      warmupMinutes: !isStretching && warmupMinutes > 0 ? warmupMinutes : undefined,
+      includeCardio: !isStretching && includeCardio,
+      cardioMinutes: !isStretching && includeCardio ? cardioMinutes : undefined,
+      routineType,
     });
   };
 
@@ -225,10 +242,11 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
         exerciseIdToReplace,
         currentRoutineExerciseIds: generatedRoutine.exercises.map((e) => e.exerciseId),
         excludedExerciseIds: updatedExcluded,
-        availableEquipment: respectEquipment ? activeEquipmentProfile.availableEquipment : undefined,
-        goal,
+        availableEquipment: !isStretching && respectEquipment ? activeEquipmentProfile.availableEquipment : undefined,
+        goal: isStretching ? 'Endurance' : goal,
         difficultyLevel,
         routineName: generatedRoutine.name,
+        routineType,
       });
 
       setGeneratedRoutine((prev) => {
@@ -284,11 +302,15 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
         <View style={styles.header}>
           <View style={styles.headerTitleRow}>
             <View style={styles.aiIconBadge}>
-              <Sparkles color={theme.colors.neonCyan} size={18} />
+              <BrainCircuit color={theme.colors.neonCyan} size={18} />
             </View>
             <View>
-              <Text style={styles.headerEyebrow}>NEXODUS COACH IA</Text>
-              <Text style={styles.headerTitle}>Diseñar Rutina Inteligente</Text>
+              <Text style={styles.headerEyebrow}>
+                {isStretching ? 'NEXODUS MOVILIDAD IA' : 'NEXODUS COACH IA'}
+              </Text>
+              <Text style={styles.headerTitle}>
+                {isStretching ? 'Diseñar Estiramiento IA' : 'Diseñar Rutina Inteligente'}
+              </Text>
             </View>
           </View>
           <TouchableOpacity
@@ -324,7 +346,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
             {generateMutation.isPending ? (
               <View style={styles.loadingContainer}>
                 <View style={styles.loadingBanner}>
-                  <Sparkles color={theme.colors.neonCyan} size={18} />
+                  <Cpu color={theme.colors.neonCyan} size={18} />
                   <Text style={styles.loadingBannerText}>
                     Analizando tu catálogo de ejercicios, series y descansos óptimos...
                   </Text>
@@ -342,7 +364,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                 <View style={styles.previewSummaryCard}>
                   <View style={styles.previewBadgesRow}>
                     <View style={styles.cyanPill}>
-                      <Sparkles color={theme.colors.neonCyan} size={12} />
+                      <Cpu color={theme.colors.neonCyan} size={12} />
                       <Text style={styles.cyanPillText}>GENERADA CON IA</Text>
                     </View>
                     <View style={styles.metaPill}>
@@ -435,13 +457,17 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                       <View style={styles.previewMetricsRow}>
                         <View style={styles.metricTag}>
                           <Text style={styles.metricTagValue}>
-                            {ex.sets} × {ex.reps}
+                            {isStretching ? `${ex.reps}s` : `${ex.sets} × ${ex.reps}`}
                           </Text>
-                          <Text style={styles.metricTagLabel}>SERIES × REPS</Text>
+                          <Text style={styles.metricTagLabel}>
+                            {isStretching ? 'DURACIÓN' : 'SERIES × REPS'}
+                          </Text>
                         </View>
                         <View style={styles.metricTag}>
                           <Text style={styles.metricTagValue}>{ex.restTimeInSeconds}s</Text>
-                          <Text style={styles.metricTagLabel}>DESCANSO</Text>
+                          <Text style={styles.metricTagLabel}>
+                            {isStretching ? 'TRANSICIÓN' : 'DESCANSO'}
+                          </Text>
                         </View>
                       </View>
 
@@ -461,7 +487,9 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                           <>
                             <Ban color={theme.colors.mutedText} size={13} />
                             <Text style={styles.swapBtnText}>
-                              No tengo esta máquina • Cambiar por equivalente
+                              {isStretching
+                                ? 'Cambiar esta postura por otra equivalente'
+                                : 'No tengo esta máquina • Cambiar por equivalente'}
                             </Text>
                           </>
                         )}
@@ -518,10 +546,16 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
               /* Configuration Form State */
               <View style={styles.formContainer}>
                 <View style={styles.inputGroup}>
-                  <Text style={styles.sectionLabel}>¿QUÉ QUIERES ENTRENAR?</Text>
+                  <Text style={styles.sectionLabel}>
+                    {isStretching ? '¿QUÉ ZONAS QUIERES ESTIRAR?' : '¿QUÉ QUIERES ENTRENAR?'}
+                  </Text>
                   <TextInput
                     style={[styles.textInput, styles.textArea]}
-                    placeholder="Ej. Pecho y tríceps enfoque parte superior, o Pierna sin sobrecargar espalda baja..."
+                    placeholder={
+                      isStretching
+                        ? 'Ej. Aliviar espalda baja y cuello tras horas en la oficina, o apertura de caderas post-pierna...'
+                        : 'Ej. Pecho y tríceps enfoque parte superior, o Pierna sin sobrecargar espalda baja...'
+                    }
                     placeholderTextColor={theme.colors.mutedText}
                     multiline
                     numberOfLines={3}
@@ -534,7 +568,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.chipsScroll}
                   >
-                    {QUICK_PROMPTS.map((chip) => {
+                    {(isStretching ? STRETCHING_QUICK_PROMPTS : QUICK_PROMPTS).map((chip) => {
                       const isActive = prompt.trim().toLowerCase() === chip.toLowerCase();
                       return (
                         <TouchableOpacity
@@ -551,31 +585,33 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                   </ScrollView>
                 </View>
 
-                {/* Goal */}
-                <View style={styles.inputGroup}>
-                  <View style={styles.labelRow}>
-                    <Text style={styles.sectionLabel}>OBJETIVO</Text>
-                    {selectedGoalObj && (
-                      <Text style={styles.labelHint}>{selectedGoalObj.hint}</Text>
-                    )}
+                {/* Goal (Strength only) */}
+                {!isStretching && (
+                  <View style={styles.inputGroup}>
+                    <View style={styles.labelRow}>
+                      <Text style={styles.sectionLabel}>OBJETIVO</Text>
+                      {selectedGoalObj && (
+                        <Text style={styles.labelHint}>{selectedGoalObj.hint}</Text>
+                      )}
+                    </View>
+                    <View style={styles.pillsWrap}>
+                      {GOALS.map((g) => {
+                        const active = goal === g.value;
+                        return (
+                          <TouchableOpacity
+                            key={g.value}
+                            style={[styles.optionPill, active && styles.optionPillActive]}
+                            onPress={() => setGoal(g.value)}
+                          >
+                            <Text style={[styles.optionPillText, active && styles.optionPillTextActive]}>
+                              {g.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
-                  <View style={styles.pillsWrap}>
-                    {GOALS.map((g) => {
-                      const active = goal === g.value;
-                      return (
-                        <TouchableOpacity
-                          key={g.value}
-                          style={[styles.optionPill, active && styles.optionPillActive]}
-                          onPress={() => setGoal(g.value)}
-                        >
-                          <Text style={[styles.optionPillText, active && styles.optionPillTextActive]}>
-                            {g.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </View>
+                )}
 
                 {/* Difficulty */}
                 <View style={styles.inputGroup}>
@@ -606,7 +642,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                 <View style={styles.inputGroup}>
                   <Text style={styles.sectionLabel}>DURACIÓN ESTIMADA</Text>
                   <View style={styles.pillsRow}>
-                    {DURATIONS.map((mins) => {
+                    {(isStretching ? STRETCHING_DURATIONS : DURATIONS).map((mins) => {
                       const active = durationMinutes === mins;
                       return (
                         <TouchableOpacity
@@ -632,37 +668,40 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                   </View>
                 </View>
 
-                {/* Warmup Time */}
-                <View style={styles.inputGroup}>
-                  <Text style={styles.sectionLabel}>TIEMPO DE CALENTAMIENTO</Text>
-                  <View style={styles.pillsRow}>
-                    {WARMUP_OPTIONS.map((mins) => {
-                      const active = warmupMinutes === mins;
-                      return (
-                        <TouchableOpacity
-                          key={mins}
-                          style={[
-                            styles.optionPill,
-                            styles.flex1,
-                            active && styles.optionPillActive,
-                          ]}
-                          onPress={() => setWarmupMinutes(mins)}
-                        >
-                          <Text
+                {/* Warmup Time (Strength only) */}
+                {!isStretching && (
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.sectionLabel}>TIEMPO DE CALENTAMIENTO</Text>
+                    <View style={styles.pillsRow}>
+                      {WARMUP_OPTIONS.map((mins) => {
+                        const active = warmupMinutes === mins;
+                        return (
+                          <TouchableOpacity
+                            key={mins}
                             style={[
-                              styles.durationPillText,
-                              active && styles.optionPillTextActive,
+                              styles.optionPill,
+                              styles.flex1,
+                              active && styles.optionPillActive,
                             ]}
+                            onPress={() => setWarmupMinutes(mins)}
                           >
-                            {mins === 0 ? 'Sin' : `${mins}m`}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+                            <Text
+                              style={[
+                                styles.durationPillText,
+                                active && styles.optionPillTextActive,
+                              ]}
+                            >
+                              {mins === 0 ? 'Sin' : `${mins}m`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
-                </View>
+                )}
 
-                {/* Smart Context Toggles */}
+                {/* Smart Context Toggles (Strength only) */}
+                {!isStretching && (
                 <View style={styles.togglesCard}>
                   <View style={styles.toggleRow}>
                     <View style={styles.toggleIconBox}>
@@ -769,6 +808,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                     />
                   </View>
                 </View>
+                )}
 
                 <TouchableOpacity
                   style={styles.generateBtn}
@@ -780,7 +820,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                     <ActivityIndicator color={theme.colors.obsidian} />
                   ) : (
                     <>
-                      <Sparkles color={theme.colors.obsidian} size={18} />
+                      <BrainCircuit color={theme.colors.obsidian} size={18} />
                       <Text style={styles.generateBtnText}>Generar Rutina con IA</Text>
                     </>
                   )}

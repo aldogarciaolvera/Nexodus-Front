@@ -15,6 +15,7 @@ import { Trophy, Clock, Dumbbell, Award, Flame, X } from 'lucide-react-native';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 import { WorkoutSessionDto } from '../../../services/gym.service';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 
 interface WorkoutSummaryModalProps {
   visible: boolean;
@@ -36,6 +37,12 @@ export const WorkoutSummaryModal = React.memo(({
   const theme = useTheme();
   const styles = createStyles(theme.colors);
   const [notes, setNotes] = useState<string>('');
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+    registerFieldLayout,
+    handleFocusKey,
+  } = useSafeKeyboardScroll(120, 20);
 
   const completedSets = session?.sets?.filter((s) => s.isCompleted) || [];
   const completedCount = session?.completedSetsCount || completedSets.length;
@@ -78,8 +85,11 @@ export const WorkoutSummaryModal = React.memo(({
           </View>
 
           <ScrollView
+            ref={scrollViewRef}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.contentContainer}
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={[styles.contentContainer, dynamicContentStyle]}
           >
             {/* Title */}
             <View style={styles.titleContainer}>
@@ -117,17 +127,20 @@ export const WorkoutSummaryModal = React.memo(({
             </View>
 
             {/* Notes Section */}
-            <Text style={styles.sectionLabel}>NOTAS DEL ENTRENAMIENTO (OPCIONAL)</Text>
-            <TextInput
-              style={styles.notesInput}
-              multiline
-              numberOfLines={3}
-              placeholder="¿Cómo te sentiste? ¿Algún nuevo récord o molestia?"
-              placeholderTextColor={theme.colors.slate600}
-              value={notes}
-              onChangeText={setNotes}
-              maxLength={500}
-            />
+            <View onLayout={registerFieldLayout('notes')}>
+              <Text style={styles.sectionLabel}>NOTAS DEL ENTRENAMIENTO (OPCIONAL)</Text>
+              <TextInput
+                style={styles.notesInput}
+                multiline
+                numberOfLines={3}
+                placeholder="¿Cómo te sentiste? ¿Algún nuevo récord o molestia?"
+                placeholderTextColor={theme.colors.slate600}
+                value={notes}
+                onChangeText={setNotes}
+                maxLength={500}
+                onFocus={() => handleFocusKey('notes', 40)}
+              />
+            </View>
           </ScrollView>
 
           {/* Action Buttons */}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
-import { Trash2, Sparkles } from 'lucide-react-native';
+import { Trash2, Scale } from 'lucide-react-native';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 
@@ -28,6 +28,7 @@ interface RoutineExerciseItemProps {
   onRemove: (id: string) => void;
   recommendedWeight?: number;
   recommendationRationale?: string;
+  onFocusInput?: () => void;
 }
 
 export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
@@ -37,6 +38,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
   onRemove,
   recommendedWeight,
   recommendationRationale,
+  onFocusInput,
 }) => {
   const theme = useTheme();
   const styles = createStyles(theme.colors);
@@ -82,6 +84,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
               style={styles.metricValue}
               value={ex.sets.toString()}
               keyboardType="numeric"
+              onFocus={onFocusInput}
               accessibilityLabel={`Número de series para ${ex.name}`}
               onChangeText={(text) => {
                 const parsed = parseInt(text, 10);
@@ -118,6 +121,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
               style={styles.metricValue}
               value={ex.reps.toString()}
               keyboardType="numeric"
+              onFocus={onFocusInput}
               accessibilityLabel={`Número de repeticiones para ${ex.name}`}
               onChangeText={(text) => {
                 const parsed = parseInt(text, 10);
@@ -154,6 +158,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
               style={styles.metricValue}
               value={ex.restTimeInSeconds.toString()}
               keyboardType="numeric"
+              onFocus={onFocusInput}
               accessibilityLabel={`Segundos de descanso para ${ex.name}`}
               onChangeText={(text) => {
                 const parsed = parseInt(text, 10);
@@ -192,6 +197,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
               style={styles.metricValue}
               value={ex.weight?.toString() || '0'}
               keyboardType="numeric"
+              onFocus={onFocusInput}
               accessibilityLabel={`Peso en kilogramos para ${ex.name}`}
               onChangeText={(text) => {
                 const parsed = parseFloat(text.replace(',', '.'));
@@ -222,7 +228,7 @@ export const RoutineExerciseItem: React.FC<RoutineExerciseItemProps> = ({
             accessibilityLabel={`Aplicar peso sugerido de ${recommendedWeight} kg`}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Sparkles color={theme.colors.neonCyan} size={12} style={{ marginRight: 5 }} />
+            <Scale color={theme.colors.neonCyan} size={12} style={{ marginRight: 5 }} />
             <Text style={styles.recommendationBadgeText}>
               Sugerido: <Text style={styles.recommendationBadgeValue}>{recommendedWeight} kg</Text>
             </Text>

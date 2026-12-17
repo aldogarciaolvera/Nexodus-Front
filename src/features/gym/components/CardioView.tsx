@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import {
-  Sparkles,
+  HeartPulse,
   Play,
   Square,
   MapPin,
@@ -29,6 +29,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 import {
   cardioService,
   CardioEnvironment,
@@ -108,19 +109,18 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
 
   const locationSubRef = useRef<Location.LocationSubscription | null>(null);
   const lastCoordsRef = useRef<{ lat: number; lon: number } | null>(null);
-  const aiScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const s1 = Keyboard.addListener(showEvent, (e) => setKeyboardHeight(e.endCoordinates.height));
-    const s2 = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
-    return () => {
-      s1.remove();
-      s2.remove();
-    };
-  }, []);
+  const {
+    scrollViewRef: aiScrollRef,
+    dynamicContentStyle: aiKeyboardStyle,
+    registerFieldLayout: registerAiLayout,
+    handleFocusKey: handleAiFocusKey,
+  } = useSafeKeyboardScroll(120, 40);
+  const {
+    scrollViewRef: liveScrollRef,
+    dynamicContentStyle: liveKeyboardStyle,
+    registerFieldLayout: registerLiveLayout,
+    handleFocusKey: handleLiveFocusKey,
+  } = useSafeKeyboardScroll(140, 40);
 
   const { data: sessions = [], isLoading: loadingSessions } = useQuery({
     queryKey: ['cardio', 'sessions'],
@@ -410,7 +410,7 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
             }}
             activeOpacity={0.85}
           >
-            <Sparkles color={theme.colors.neonCyan} size={16} />
+            <HeartPulse color={theme.colors.neonCyan} size={16} />
             <Text style={styles.aiBtnText}>Propuesta IA</Text>
           </TouchableOpacity>
 
@@ -486,10 +486,7 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <ScrollView
               ref={aiScrollRef}
-              contentContainerStyle={[
-                styles.modalScroll,
-                { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 80 : 40 },
-              ]}
+              contentContainerStyle={[styles.modalScroll, aiKeyboardStyle]}
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets={true}
               keyboardDismissMode="on-drag"
@@ -586,23 +583,23 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
                     ))}
                   </View>
 
-                  <Text style={styles.sectionTitle}>PREFERENCIAS (OPCIONAL)</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Ej. Quiero intervalos suaves para mejorar resistencia..."
-                    placeholderTextColor={theme.colors.mutedText}
-                    value={aiPrompt}
-                    onChangeText={setAiPrompt}
-                    onFocus={() =>
-                      setTimeout(() => aiScrollRef.current?.scrollTo({ y: 180, animated: true }), 120)
-                    }
-                  />
+                  <View onLayout={registerAiLayout('aiPrompt')}>
+                    <Text style={styles.sectionTitle}>PREFERENCIAS (OPCIONAL)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Ej. Quiero intervalos suaves para mejorar resistencia..."
+                      placeholderTextColor={theme.colors.mutedText}
+                      value={aiPrompt}
+                      onChangeText={setAiPrompt}
+                      onFocus={() => handleAiFocusKey('aiPrompt', 40)}
+                    />
+                  </View>
 
                   <TouchableOpacity
                     style={styles.startBtn}
                     onPress={() => generateAiMutation.mutate()}
                   >
-                    <Sparkles color={theme.colors.obsidian} size={16} />
+                    <HeartPulse color={theme.colors.obsidian} size={16} />
                     <Text style={styles.startBtnText}>Generar Plan de Cardio</Text>
                   </TouchableOpacity>
                 </View>
@@ -636,7 +633,14 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView
+            ref={liveScrollRef}
+            contentContainerStyle={[styles.modalScroll, liveKeyboardStyle]}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardDismissMode="on-drag"
+          >
             {/* Main Telemetry */}
             <View style={styles.hudCard}>
               <Text style={styles.eyebrow}>TIEMPO TOTAL</Text>
@@ -717,7 +721,7 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
 
             {/* Finish Confirmation Box */}
             {showFinishSheet && (
-              <View style={styles.finishCard}>
+              <View style={styles.finishCard} onLayout={registerLiveLayout('finishCard')}>
                 <Text style={styles.cardTitle}>Finalizar y Guardar Sesión</Text>
                 {!(trackingMode === 'Gps' && gpsDistanceKm > 0) && (
                   <>
@@ -729,6 +733,7 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
                       keyboardType="numeric"
                       value={manualDistanceText}
                       onChangeText={setManualDistanceText}
+                      onFocus={() => handleLiveFocusKey('finishCard', 40)}
                     />
                   </>
                 )}
@@ -757,6 +762,7 @@ export const CardioView: React.FC<CardioViewProps> = ({ userWeightKg }) => {
               </View>
             )}
           </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
     </View>

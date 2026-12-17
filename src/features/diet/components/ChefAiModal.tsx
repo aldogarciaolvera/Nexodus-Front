@@ -30,6 +30,7 @@ import { queryKeys } from '../../../services/queryKeys';
 import { recipeService, Recipe, MatchMacrosRequest, translateCookingState } from '../../../services/recipe.service';
 import { dietService } from '../../../services/diet.service';
 import { Skeleton } from '../../../components/Skeleton';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 
 interface ChefAiModalProps {
   visible: boolean;
@@ -61,6 +62,12 @@ export const ChefAiModal: React.FC<ChefAiModalProps> = ({
   const [preferences, setPreferences] = useState('');
   const [maxBudgetText, setMaxBudgetText] = useState('');
   const [generatedRecipe, setGeneratedRecipe] = useState<Recipe | null>(null);
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+    registerFieldLayout,
+    handleFocusKey,
+  } = useSafeKeyboardScroll(120, 40);
 
   const { data: budgetSummary } = useQuery({
     queryKey: ['diet', 'budgetSummary'],
@@ -202,9 +209,12 @@ export const ChefAiModal: React.FC<ChefAiModalProps> = ({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView 
+            ref={scrollViewRef}
             style={styles.scrollContent} 
-            contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+            contentContainerStyle={[{ padding: 16 }, dynamicContentStyle]}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
           >
           {/* Target Banner */}
@@ -300,28 +310,34 @@ export const ChefAiModal: React.FC<ChefAiModalProps> = ({
               </View>
 
               {/* Max Budget per Meal (Optional) */}
-              <Text style={styles.fieldLabel}>
-                PRESUPUESTO MÁXIMO POR COMIDA ({budgetSummary?.currency || 'MXN'}, OPCIONAL)
-              </Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="Ej. 80 (evita ingredientes caros)"
-                placeholderTextColor={theme.colors.slate600}
-                keyboardType="numeric"
-                value={maxBudgetText}
-                onChangeText={setMaxBudgetText}
-              />
+              <View onLayout={registerFieldLayout('budget')}>
+                <Text style={styles.fieldLabel}>
+                  PRESUPUESTO MÁXIMO POR COMIDA ({budgetSummary?.currency || 'MXN'}, OPCIONAL)
+                </Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Ej. 80 (evita ingredientes caros)"
+                  placeholderTextColor={theme.colors.slate600}
+                  keyboardType="numeric"
+                  value={maxBudgetText}
+                  onChangeText={setMaxBudgetText}
+                  onFocus={() => handleFocusKey('budget', 40)}
+                />
+              </View>
 
               {/* Preferences / Custom note */}
-              <Text style={styles.fieldLabel}>PREFERENCIAS O INGREDIENTES A INCLUIR (OPCIONAL)</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="Ej. Con pechuga de pollo, sin lácteos, preparación rápida..."
-                placeholderTextColor={theme.colors.slate600}
-                value={preferences}
-                onChangeText={setPreferences}
-                maxLength={120}
-              />
+              <View onLayout={registerFieldLayout('preferences')}>
+                <Text style={styles.fieldLabel}>PREFERENCIAS O INGREDIENTES A INCLUIR (OPCIONAL)</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Ej. Con pechuga de pollo, sin lácteos, preparación rápida..."
+                  placeholderTextColor={theme.colors.slate600}
+                  value={preferences}
+                  onChangeText={setPreferences}
+                  maxLength={120}
+                  onFocus={() => handleFocusKey('preferences', 40)}
+                />
+              </View>
 
               {/* Generate Button */}
               <TouchableOpacity
