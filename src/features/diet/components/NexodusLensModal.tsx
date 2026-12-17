@@ -15,7 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Camera,
   Image as ImageIcon,
-  Sparkles,
+  ScanEye,
+  ScanSearch,
   X,
   Check,
   Flame,
@@ -28,6 +29,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 import { useAlertStore } from '../../../store/alertStore';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 import { requestCameraPermissions } from '../../../utils/camera';
 import { dietService, FoodAnalysisResult, MealItem } from '../../../services/diet.service';
 import { translateCookingState } from '../../../services/recipe.service';
@@ -52,6 +54,12 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [contextNote, setContextNote] = useState('');
   const [hintNote, setHintNote] = useState('');
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+    registerFieldLayout,
+    handleFocusKey,
+  } = useSafeKeyboardScroll(120, 40);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<FoodAnalysisResult | null>(null);
 
@@ -179,7 +187,7 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
         <View style={styles.header}>
           <View style={styles.headerTitleRow}>
             <View style={styles.lensIconCircle}>
-              <Sparkles size={16} color={theme.colors.neonCyan} />
+              <ScanEye size={16} color={theme.colors.neonCyan} />
             </View>
             <View>
               <Text style={styles.headerTitle}>Nexodus Lens</Text>
@@ -196,8 +204,11 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
           style={{ flex: 1 }}
         >
           <ScrollView
-            contentContainerStyle={styles.scrollContent}
+            ref={scrollViewRef}
+            contentContainerStyle={[styles.scrollContent, dynamicContentStyle]}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardDismissMode="on-drag"
           >
             {/* Image Preview or Capture Buttons */}
             {imageUri ? (
@@ -250,7 +261,7 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
 
             {/* Context Note Input (when image is selected and not analyzed yet) */}
             {imageUri && !analysisResult && (
-              <View style={styles.contextContainer}>
+              <View style={styles.contextContainer} onLayout={registerFieldLayout('context')}>
                 <Text style={styles.sectionLabel}>DETALLES ADICIONALES (OPCIONAL)</Text>
                 <TextInput
                   style={styles.contextInput}
@@ -259,6 +270,7 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
                   value={contextNote}
                   onChangeText={setContextNote}
                   maxLength={150}
+                  onFocus={() => handleFocusKey('context', 30)}
                 />
 
                 <Text style={[styles.sectionLabel, { marginTop: 12 }]}>PISTA DE INGREDIENTES OCULTOS (OPCIONAL)</Text>
@@ -269,6 +281,7 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
                   value={hintNote}
                   onChangeText={setHintNote}
                   maxLength={150}
+                  onFocus={() => handleFocusKey('context', 10)}
                 />
 
                 <TouchableOpacity
@@ -284,7 +297,7 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
                     </View>
                   ) : (
                     <View style={styles.analyzingRow}>
-                      <Sparkles size={18} color={theme.colors.obsidian} />
+                      <ScanSearch size={18} color={theme.colors.obsidian} />
                       <Text style={styles.analyzeBtnText}>Analizar con Nexodus Lens</Text>
                     </View>
                   )}

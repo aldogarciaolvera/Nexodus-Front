@@ -8,7 +8,7 @@ import { HabitService, HabitDto, getHabitTodayStatus } from '../../../services/h
 import { queryKeys } from '../../../services/queryKeys';
 import { Skeleton } from '../../../components/Skeleton';
 import { useCarouselNavStore } from '../../../store/carouselNavStore';
-import { Sparkles, Flame, Check } from 'lucide-react-native';
+import { Repeat, Flame, Check } from 'lucide-react-native';
 
 const EMPTY_HABITS: HabitDto[] = [];
 
@@ -60,7 +60,7 @@ export const HabitsCard: React.FC = () => {
     >
       <View>
         <View style={styles.header}>
-          <Sparkles size={16} color={theme.colors.neonCyan} />
+          <Repeat size={16} color={theme.colors.neonCyan} />
           <Text style={styles.headerTitle} numberOfLines={1}>Hábitos</Text>
         </View>
 

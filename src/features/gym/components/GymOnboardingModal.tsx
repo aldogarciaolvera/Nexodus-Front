@@ -7,6 +7,7 @@ import { queryKeys } from '../../../services/queryKeys';
 import { useAlertStore, AlertState } from '../../../store/alertStore';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 
 interface GymOnboardingModalProps {
   profile?: UserProfile | null;
@@ -20,6 +21,12 @@ export const GymOnboardingModal: React.FC<GymOnboardingModalProps> = ({ profile 
 
   const [inputWeight, setInputWeight] = useState(profile?.weight ? profile.weight.toString() : '');
   const [inputHeight, setInputHeight] = useState(profile?.height ? profile.height.toString() : '');
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+    registerFieldLayout,
+    handleFocusKey,
+  } = useSafeKeyboardScroll(120, 40);
 
   const mutation = useMutation({
     mutationFn: UserService.updateProfile,
@@ -52,8 +59,11 @@ export const GymOnboardingModal: React.FC<GymOnboardingModalProps> = ({ profile 
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView 
-          contentContainerStyle={styles.scrollContent}
+          ref={scrollViewRef}
+          contentContainerStyle={[styles.scrollContent, dynamicContentStyle]}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={true}
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.onboardingCard}>
@@ -62,7 +72,7 @@ export const GymOnboardingModal: React.FC<GymOnboardingModalProps> = ({ profile 
               Para personalizar tus rutinas y calorías, necesitamos un par de datos tuyos.
             </Text>
             
-            <View style={{ marginBottom: 16 }}>
+            <View style={{ marginBottom: 16 }} onLayout={registerFieldLayout('weight')}>
               <Text style={styles.onboardingLabel}>Peso (kg)</Text>
               <TextInput 
                 style={styles.onboardingInput}
@@ -71,10 +81,11 @@ export const GymOnboardingModal: React.FC<GymOnboardingModalProps> = ({ profile 
                 keyboardType="numeric"
                 value={inputWeight}
                 onChangeText={setInputWeight}
+                onFocus={() => handleFocusKey('weight', 40)}
               />
             </View>
 
-            <View style={{ marginBottom: 24 }}>
+            <View style={{ marginBottom: 24 }} onLayout={registerFieldLayout('height')}>
               <Text style={styles.onboardingLabel}>Altura (m)</Text>
               <TextInput 
                 style={styles.onboardingInput}
@@ -83,6 +94,7 @@ export const GymOnboardingModal: React.FC<GymOnboardingModalProps> = ({ profile 
                 keyboardType="numeric"
                 value={inputHeight}
                 onChangeText={setInputHeight}
+                onFocus={() => handleFocusKey('height', 40)}
               />
             </View>
 

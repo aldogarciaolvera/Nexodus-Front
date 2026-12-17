@@ -20,7 +20,7 @@ import { CreateHabitModal } from './components/CreateHabitModal';
 import { HabitDetailModal } from './components/HabitDetailModal';
 import { Skeleton } from '../../components/Skeleton';
 import { useAlertStore } from '../../store/alertStore';
-import { Plus, Flame, Sparkles } from 'lucide-react-native';
+import { Plus, Flame, Repeat } from 'lucide-react-native';
 import { scheduleHabitNotification, cancelHabitNotification } from '../../utils/notifications';
 
 export interface HabitsViewProps {
@@ -179,7 +179,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
         </View>
       ) : habits.length === 0 ? (
         <View style={[styles.emptyContainer, { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderGlow }]}>
-          <Sparkles size={36} color={theme.colors.neonCyan} style={{ marginBottom: 12 }} />
+          <Repeat size={36} color={theme.colors.neonCyan} style={{ marginBottom: 12 }} />
           <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
             Comienza tu Primera Racha
           </Text>

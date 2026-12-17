@@ -9,6 +9,7 @@ import { CategoryModal } from './CategoryModal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAlertStore, AlertState } from '../../../store/alertStore';
 import { queryKeys } from '../../../services/queryKeys';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 
 interface TransactionModalProps {
   visible: boolean;
@@ -28,6 +29,10 @@ export const TransactionModal = ({ visible, onClose, categories = [], transactio
   const [type, setType] = useState<'Ingreso' | 'Gasto'>('Gasto');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>('Tarjeta');
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+  } = useSafeKeyboardScroll(120, 30);
   const queryClient = useQueryClient();
 
   // Action Sheet State
@@ -205,7 +210,7 @@ export const TransactionModal = ({ visible, onClose, categories = [], transactio
     >
       <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
         <KeyboardAvoidingView 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.keyboardView}
         >
           <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
@@ -223,7 +228,14 @@ export const TransactionModal = ({ visible, onClose, categories = [], transactio
                 </TouchableOpacity>
               </View>
 
-              <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <ScrollView
+                ref={scrollViewRef}
+                contentContainerStyle={[styles.scrollContainer, dynamicContentStyle]}
+                keyboardShouldPersistTaps="handled"
+                automaticallyAdjustKeyboardInsets={true}
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+              >
           
           <View style={styles.typeSelector}>
             <TouchableOpacity 

@@ -12,11 +12,12 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { X, Plus, Sparkles, UtensilsCrossed, Pencil, Check } from 'lucide-react-native';
+import { X, Plus, Database, UtensilsCrossed, Pencil, Check } from 'lucide-react-native';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 import { dietService, Food, FoodCategory } from '../../../services/diet.service';
 import { useAlertStore } from '../../../store/alertStore';
+import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
 
 export interface InitialFoodData {
   id?: string;
@@ -69,6 +70,7 @@ export const CreateFoodModal: React.FC<CreateFoodModalProps> = ({
   const theme = useTheme();
   const styles = createStyles(theme.colors);
   const showAlert = useAlertStore((state) => state.showAlert);
+  const { scrollViewRef, dynamicContentStyle } = useSafeKeyboardScroll(140, 40);
 
   const [name, setName] = useState(initialData?.name || '');
   const [brand, setBrand] = useState(initialData?.brand || '');
@@ -257,7 +259,7 @@ export const CreateFoodModal: React.FC<CreateFoodModalProps> = ({
             </View>
           ) : initialData?.name ? (
             <View style={styles.autofillBanner}>
-              <Sparkles size={14} color={theme.colors.neonCyan} />
+              <Database size={14} color={theme.colors.neonCyan} />
               <Text style={styles.autofillBannerText}>
                 {initialData.calories && Number(initialData.calories) > 0
                   ? 'Datos autocompletados desde la API'
@@ -267,10 +269,13 @@ export const CreateFoodModal: React.FC<CreateFoodModalProps> = ({
           ) : null}
 
           <ScrollView
+            ref={scrollViewRef}
             style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, dynamicContentStyle]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardDismissMode="on-drag"
           >
             {/* Nombre y Marca */}
             <View style={styles.card}>

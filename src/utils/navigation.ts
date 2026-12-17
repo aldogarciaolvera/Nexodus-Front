@@ -16,7 +16,7 @@ export type RootTabParamList = {
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<RootTabParamList> | undefined;
   CreateJournalEntry?: { editNote?: NoteDto; initialType?: 'idea' | 'diario' };
-  CreateRoutine?: { routineId?: string };
+  CreateRoutine?: { routineId?: string; routineType?: 'Strength' | 'Stretching'; openAiModal?: boolean };
   ActiveWorkout?: { routineId?: string };
   AllTransactions: undefined;
   AllTasks: undefined;

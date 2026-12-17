@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { X, Target, Dumbbell, Wrench, Sparkles, BookOpen } from 'lucide-react-native';
+import { X, Target, Dumbbell, Wrench, Layers, BookOpen } from 'lucide-react-native';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
 import { Exercise } from '../../../services/gym.service';
@@ -151,7 +151,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = React.mem
             {/* Secondary Muscle */}
             <View style={styles.attributeCard}>
               <View style={styles.attributeIconRow}>
-                <Sparkles size={15} color={theme.colors.neonIce} />
+                <Layers size={15} color={theme.colors.neonIce} />
                 <Text style={styles.attributeLabel}>SECUNDARIO</Text>
               </View>
               <Text style={styles.attributeValue} numberOfLines={1}>

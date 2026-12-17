@@ -18,6 +18,7 @@ interface ExercisePickerModalProps {
   onClose: () => void;
   onConfirm: (selected: Exercise[]) => void;
   initialSelectedIds?: string[];
+  categoryFilter?: 'stretching' | 'strength';
 }
 
 export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
@@ -25,6 +26,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   onClose,
   onConfirm,
   initialSelectedIds = [],
+  categoryFilter,
 }) => {
   const theme = useTheme();
   const styles = createStyles(theme.colors);
@@ -52,19 +54,29 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
     }
   }, [visible, initialSelectedIds]);
 
+  const scopedExercises = useMemo(() => {
+    if (categoryFilter === 'stretching') {
+      return availableExercises.filter(e => (e.category || '').toLowerCase() === 'stretching');
+    }
+    if (categoryFilter === 'strength') {
+      return availableExercises.filter(e => (e.category || '').toLowerCase() !== 'stretching');
+    }
+    return availableExercises;
+  }, [availableExercises, categoryFilter]);
+
   const bodyParts = useMemo(() => {
-    const rawParts = Array.from(new Set(availableExercises.map(e => e.bodyPart || e.targetMuscleGroup).filter(Boolean))) as string[];
+    const rawParts = Array.from(new Set(scopedExercises.map(e => e.bodyPart || e.targetMuscleGroup).filter(Boolean))) as string[];
     // Sort alphabetically by their translated Spanish representation
     rawParts.sort((a, b) => translateBodyPart(a).localeCompare(translateBodyPart(b)));
     return ['Todos', ...rawParts];
-  }, [availableExercises]);
+  }, [scopedExercises]);
 
   const filteredExercises = useMemo(() => {
     const query = normalizeSearchText(searchQuery);
 
-    return availableExercises.filter(e => {
-      // Filter by available equipment if enabled
-      if (filterEnabled && !isExerciseSupported(e.equipment, activeProfile.availableEquipment)) {
+    return scopedExercises.filter(e => {
+      // Filter by available equipment if enabled (skip for bodyweight stretching)
+      if (categoryFilter !== 'stretching' && filterEnabled && !isExerciseSupported(e.equipment, activeProfile.availableEquipment)) {
         return false;
       }
 
@@ -81,7 +93,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 
       return Boolean(nameMatch || muscleMatch || bodyPartMatch || equipmentMatch);
     });
-  }, [availableExercises, selectedBodyPart, searchQuery, filterEnabled, activeProfileId, profiles]);
+  }, [scopedExercises, categoryFilter, selectedBodyPart, searchQuery, filterEnabled, activeProfileId, profiles]);
 
   const toggleExerciseSelection = (exerciseId: string) => {
     const newSet = new Set(selectedForAddition);

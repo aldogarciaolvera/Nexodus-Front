@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Keyboard, Platform, ActivityIndicator, Switch } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { useTheme } from '../../utils/ThemeContext';
 import { ThemeColors } from '../../utils/theme';
-import { ArrowLeft, Plus, Save, Sparkles, Flame, HeartPulse } from 'lucide-react-native';
+import { ArrowLeft, Plus, Save, BrainCircuit, Cpu, Flame, HeartPulse, Trash2 } from 'lucide-react-native';
+import { Image } from 'expo-image';
 import { useAlertStore, AlertState } from '../../store/alertStore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { gymService, Exercise, CreateRoutineRequest, GeneratedAiRoutineResponse, WarmupExercise } from '../../services/gym.service';
@@ -14,6 +15,7 @@ import { ExercisePickerModal } from './components/ExercisePickerModal';
 import { RoutineExerciseItem, RoutineExerciseForm } from './components/RoutineExerciseItem';
 import { RoutineAiModal } from './components/RoutineAiModal';
 import { queryKeys } from '../../services/queryKeys';
+import { useSafeKeyboardScroll } from '../../hooks/useSafeKeyboardScroll';
 
 const generateTempId = () => Math.random().toString(36).substring(7);
 
@@ -40,13 +42,22 @@ export const CreateRoutineScreen = () => {
   const theme = useTheme();
   const styles = createStyles(theme.colors);
   const navigation = useNavigation();
-  const route = useRoute<RouteProp<{ params: { routineId?: string } }>>();
+  const route = useRoute<RouteProp<{ params: { routineId?: string; routineType?: 'Strength' | 'Stretching'; openAiModal?: boolean } }>>();
   const routineId = route.params?.routineId;
+  const initialRoutineType = route.params?.routineType || 'Strength';
+  const [routineType, setRoutineType] = useState<'Strength' | 'Stretching'>(initialRoutineType);
+  const isStretching = routineType === 'Stretching';
   
   const showAlert = useAlertStore((state: AlertState) => state.showAlert);
   const hideAlert = useAlertStore((state: AlertState) => state.hideAlert);
   const queryClient = useQueryClient();
-  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const {
+    scrollViewRef,
+    dynamicContentStyle,
+    registerFieldLayout,
+    handleFocusKey,
+  } = useSafeKeyboardScroll(160, 48);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -59,28 +70,9 @@ export const CreateRoutineScreen = () => {
   const [cardioType, setCardioType] = useState('');
   const [exercises, setExercises] = useState<RoutineExerciseForm[]>([]);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
-  const [showAiModal, setShowAiModal] = useState(false);
+  const [showWarmupPicker, setShowWarmupPicker] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(Boolean(route.params?.openAiModal));
   const [targetDay, setTargetDay] = useState<number | undefined>(undefined);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
-    const showSub = Keyboard.addListener(showEvent, (e) => setKeyboardHeight(e.endCoordinates.height));
-    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
-
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
-
-  const handleFocusField = (offsetY: number) => {
-    setTimeout(() => {
-      scrollViewRef.current?.scrollTo({ y: offsetY, animated: true });
-    }, 120);
-  };
 
   // Fetch available exercises to hydrate existing routine exercise names/thumbnails
   const { data: availableExercises = [] } = useQuery({
@@ -111,6 +103,9 @@ export const CreateRoutineScreen = () => {
           : 'Intermedio'
       );
       setIsAiGenerated(Boolean(existingRoutine.isAiGenerated));
+      if (existingRoutine.routineType === 'Stretching' || existingRoutine.routineType === 'Strength') {
+        setRoutineType(existingRoutine.routineType);
+      }
       setWarmupMinutes(existingRoutine.warmupMinutes || 0);
       setWarmupExercises(existingRoutine.warmupExercises || []);
       setIncludeCardio(Boolean(existingRoutine.includeCardio));
@@ -158,7 +153,7 @@ export const CreateRoutineScreen = () => {
       showAlert('Error', 'El nombre de la rutina es requerido.', 'error');
       return;
     }
-    if (!targetDay) {
+    if (!isStretching && !targetDay) {
       showAlert('Error', 'Debes asignar un día para la rutina.', 'error');
       return;
     }
@@ -171,18 +166,19 @@ export const CreateRoutineScreen = () => {
       name: name.trim(),
       description: description.trim(),
       difficultyLevel,
-      targetDay,
+      targetDay: isStretching ? undefined : targetDay,
       isAiGenerated,
-      warmupMinutes: warmupMinutes > 0 ? warmupMinutes : undefined,
-      warmupExercises: warmupMinutes > 0 && warmupExercises.length > 0 ? warmupExercises : undefined,
-      includeCardio,
-      cardioMinutes: includeCardio ? cardioMinutes : undefined,
-      cardioType: includeCardio && cardioType.trim() ? cardioType.trim() : undefined,
+      routineType,
+      warmupMinutes: !isStretching && warmupMinutes > 0 ? warmupMinutes : undefined,
+      warmupExercises: !isStretching && warmupMinutes > 0 && warmupExercises.length > 0 ? warmupExercises : undefined,
+      includeCardio: !isStretching && includeCardio,
+      cardioMinutes: !isStretching && includeCardio ? cardioMinutes : undefined,
+      cardioType: !isStretching && includeCardio && cardioType.trim() ? cardioType.trim() : undefined,
       exercises: exercises.map(e => ({
         exerciseId: e.exerciseId,
         sets: e.sets,
         reps: e.reps,
-        weight: e.weight || 0,
+        weight: isStretching ? 0 : (e.weight || 0),
         restTimeInSeconds: e.restTimeInSeconds
       }))
     });
@@ -297,6 +293,22 @@ export const CreateRoutineScreen = () => {
     const newExercises = selectedList
       .filter(ex => !exercises.some(e => e.exerciseId === ex.id))
       .map(ex => {
+        if (isStretching) {
+          return {
+            id: generateTempId(),
+            exerciseId: ex.id,
+            name: ex.name,
+            thumbUrl: ex.thumbUrl || ex.gifUrl,
+            sets: 1,
+            reps: 30,
+            weight: 0,
+            restTimeInSeconds: 10,
+            muscle: ex.muscle || ex.targetMuscleGroup,
+            bodyPart: ex.bodyPart,
+            equipment: ex.equipment,
+          };
+        }
+
         const rec = calculateRecommendedWeight(
           ex,
           profile?.weight,
@@ -330,6 +342,37 @@ export const CreateRoutineScreen = () => {
     setExercises(prev => prev.filter(e => e.id !== id));
   };
 
+  const handleConfirmAddWarmupExercises = (selectedList: Exercise[]) => {
+    const existingIds = new Set(warmupExercises.map(w => w.exerciseId).filter(Boolean));
+    const existingNames = new Set(warmupExercises.map(w => w.name.toLowerCase()));
+    const newWarmups: WarmupExercise[] = selectedList
+      .filter(ex => !existingIds.has(ex.id) && !existingNames.has(ex.name.toLowerCase()))
+      .map(ex => ({
+        name: ex.name,
+        durationSeconds: 60,
+        focus: ex.muscle || ex.bodyPart || 'Activación y movilidad',
+        exerciseId: ex.id,
+        thumbUrl: ex.thumbUrl || ex.gifUrl,
+      }));
+    if (newWarmups.length > 0) {
+      setWarmupExercises(prev => [...prev, ...newWarmups]);
+    }
+  };
+
+  const updateWarmupDuration = (index: number, delta: number) => {
+    setWarmupExercises(prev =>
+      prev.map((w, i) =>
+        i === index
+          ? { ...w, durationSeconds: Math.min(300, Math.max(15, (w.durationSeconds || 60) + delta)) }
+          : w
+      )
+    );
+  };
+
+  const removeWarmupExercise = (index: number) => {
+    setWarmupExercises(prev => prev.filter((_, i) => i !== index));
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView 
@@ -346,11 +389,15 @@ export const CreateRoutineScreen = () => {
           >
             <ArrowLeft color={theme.colors.text} size={24} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>{routineId ? 'Editar Rutina' : 'Crear Rutina'}</Text>
+          <Text style={styles.headerTitle}>
+            {routineId
+              ? (isStretching ? 'Editar Estiramiento' : 'Editar Rutina')
+              : (isStretching ? 'Crear Estiramiento' : 'Crear Rutina')}
+          </Text>
           <View style={styles.originBadge}>
             {isAiGenerated ? (
               <>
-                <Sparkles color={theme.colors.neonCyan} size={11} />
+                <Cpu color={theme.colors.neonCyan} size={11} />
                 <Text style={styles.originBadgeTextAi}>IA</Text>
               </>
             ) : (
@@ -363,10 +410,7 @@ export const CreateRoutineScreen = () => {
           ref={scrollViewRef}
           contentContainerStyle={[
             styles.scrollContent,
-            {
-              paddingBottom: keyboardHeight > 0 ? keyboardHeight + 80 : 40,
-              justifyContent: 'flex-start',
-            },
+            dynamicContentStyle,
           ]}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets={true}
@@ -382,7 +426,7 @@ export const CreateRoutineScreen = () => {
               accessibilityLabel="Generar rutina con inteligencia artificial"
             >
               <View style={styles.aiBannerIcon}>
-                <Sparkles color={theme.colors.neonCyan} size={18} />
+                <BrainCircuit color={theme.colors.neonCyan} size={18} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.aiBannerTitle}>Generar con IA</Text>
@@ -394,14 +438,14 @@ export const CreateRoutineScreen = () => {
             </TouchableOpacity>
           ) : (
             <View style={styles.aiLockedCard}>
-              <Sparkles color={theme.colors.neonCyan} size={16} />
+              <Cpu color={theme.colors.neonCyan} size={16} />
               <Text style={styles.aiLockedText}>
                 Rutina creada con IA. Puedes ajustar valores manualmente; si deseas otra propuesta de IA, crea una rutina nueva.
               </Text>
             </View>
           )}
 
-          <View style={styles.inputGroup}>
+          <View style={styles.inputGroup} onLayout={registerFieldLayout('name')}>
             <Text style={styles.label}>NOMBRE DE LA RUTINA</Text>
             <TextInput
               style={styles.input}
@@ -409,11 +453,11 @@ export const CreateRoutineScreen = () => {
               placeholderTextColor={theme.colors.mutedText}
               value={name}
               onChangeText={setName}
-              onFocus={() => handleFocusField(80)}
+              onFocus={() => handleFocusKey('name', 40)}
             />
           </View>
 
-          <View style={styles.inputGroup}>
+          <View style={styles.inputGroup} onLayout={registerFieldLayout('description')}>
             <Text style={styles.label}>DESCRIPCIÓN (Opcional)</Text>
             <TextInput
               style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
@@ -423,7 +467,7 @@ export const CreateRoutineScreen = () => {
               numberOfLines={3}
               value={description}
               onChangeText={setDescription}
-              onFocus={() => handleFocusField(170)}
+              onFocus={() => handleFocusKey('description', 40)}
             />
           </View>
 
@@ -473,7 +517,9 @@ export const CreateRoutineScreen = () => {
           <View style={styles.inputGroup}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
               <Flame color={theme.colors.neonCyan} size={14} />
-              <Text style={[styles.label, { marginBottom: 0 }]}>CALENTAMIENTO</Text>
+              <Text style={[styles.label, { marginBottom: 0 }]}>
+                {warmupMinutes > 0 ? '1. CALENTAMIENTO (AL INICIO DE LA RUTINA)' : 'CALENTAMIENTO'}
+              </Text>
             </View>
             <View style={styles.difficultyRow}>
               {[0, 5, 10, 15].map(mins => (
@@ -492,18 +538,80 @@ export const CreateRoutineScreen = () => {
                 </TouchableOpacity>
               ))}
             </View>
-            {warmupMinutes > 0 && warmupExercises.length > 0 && (
+            {warmupMinutes > 0 && (
               <View style={styles.warmupListBox}>
-                {warmupExercises.map((w, idx) => (
-                  <Text key={`w_${idx}`} style={styles.warmupItemText}>
-                    • {w.name} ({w.durationSeconds}s)
+                {warmupExercises.length > 0 ? (
+                  warmupExercises.map((w, idx) => {
+                    const matchedEx = w.exerciseId
+                      ? availableExercises.find((e: Exercise) => e.id === w.exerciseId)
+                      : undefined;
+                    const thumb = w.thumbUrl || matchedEx?.thumbUrl || matchedEx?.gifUrl;
+                    return (
+                      <View key={`w_${idx}_${w.name}`} style={styles.warmupExRow}>
+                        <View style={styles.warmupThumbBox}>
+                          {thumb ? (
+                            <Image source={{ uri: thumb }} style={styles.warmupThumb} contentFit="contain" />
+                          ) : (
+                            <Flame color={theme.colors.neonCyan} size={16} />
+                          )}
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.warmupExName} numberOfLines={2}>
+                            {idx + 1}. {w.name}
+                          </Text>
+                          {Boolean(w.focus) && (
+                            <Text style={styles.warmupExFocus} numberOfLines={1}>
+                              {w.focus}
+                            </Text>
+                          )}
+                        </View>
+                        <View style={styles.warmupStepper}>
+                          <TouchableOpacity
+                            onPress={() => updateWarmupDuration(idx, -15)}
+                            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                          >
+                            <Text style={styles.warmupStepBtn}>-</Text>
+                          </TouchableOpacity>
+                          <Text style={styles.warmupDurationText}>{w.durationSeconds}s</Text>
+                          <TouchableOpacity
+                            onPress={() => updateWarmupDuration(idx, 15)}
+                            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                          >
+                            <Text style={styles.warmupStepBtn}>+</Text>
+                          </TouchableOpacity>
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => removeWarmupExercise(idx)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          style={{ padding: 4 }}
+                        >
+                          <Trash2 color={theme.colors.error} size={15} />
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })
+                ) : (
+                  <Text style={styles.warmupItemText}>
+                    Escoge ejercicios de calentamiento o genera la rutina con IA para que los sugiera automáticamente.
                   </Text>
-                ))}
+                )}
+
+                <TouchableOpacity
+                  style={styles.addWarmupBtn}
+                  onPress={() => setShowWarmupPicker(true)}
+                  activeOpacity={0.8}
+                >
+                  <Plus color={theme.colors.neonCyan} size={15} />
+                  <Text style={styles.addWarmupBtnText}>Escoger Ejercicios de Calentamiento</Text>
+                </TouchableOpacity>
               </View>
             )}
           </View>
 
-          <View style={[styles.inputGroup, styles.cardioToggleCard]}>
+          <View
+            style={[styles.inputGroup, styles.cardioToggleCard]}
+            onLayout={registerFieldLayout('cardioCard')}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <HeartPulse color={theme.colors.neonCyan} size={16} />
               <View style={{ flex: 1 }}>
@@ -545,14 +653,18 @@ export const CreateRoutineScreen = () => {
                   placeholderTextColor={theme.colors.mutedText}
                   value={cardioType}
                   onChangeText={setCardioType}
-                  onFocus={() => handleFocusField(380)}
+                  onFocus={() => handleFocusKey('cardioCard', 30)}
                 />
               </View>
             )}
           </View>
 
           <View style={styles.exercisesHeader}>
-            <Text style={styles.label}>EJERCICIOS ({exercises.length})</Text>
+            <Text style={styles.label}>
+              {warmupMinutes > 0
+                ? `2. EJERCICIOS PRINCIPALES (${exercises.length})`
+                : `EJERCICIOS (${exercises.length})`}
+            </Text>
           </View>
 
           {exercises.map((ex, index) => {
@@ -565,15 +677,17 @@ export const CreateRoutineScreen = () => {
             );
 
             return (
-              <RoutineExerciseItem
-                key={ex.id}
-                exercise={ex}
-                index={index}
-                onUpdate={updateExercise}
-                onRemove={removeExercise}
-                recommendedWeight={rec.weight}
-                recommendationRationale={rec.rationale}
-              />
+              <View key={ex.id} onLayout={registerFieldLayout(`ex_${ex.id}`)}>
+                <RoutineExerciseItem
+                  exercise={ex}
+                  index={index}
+                  onUpdate={updateExercise}
+                  onRemove={removeExercise}
+                  recommendedWeight={rec.weight}
+                  recommendationRationale={rec.rationale}
+                  onFocusInput={() => handleFocusKey(`ex_${ex.id}`, 40)}
+                />
+              </View>
             );
           })}
 
@@ -606,6 +720,15 @@ export const CreateRoutineScreen = () => {
         onClose={() => setShowExercisePicker(false)}
         onConfirm={handleConfirmAddExercises}
         initialSelectedIds={exercises.map(e => e.exerciseId)}
+        categoryFilter={isStretching ? 'stretching' : 'strength'}
+      />
+
+      <ExercisePickerModal
+        visible={showWarmupPicker}
+        onClose={() => setShowWarmupPicker(false)}
+        onConfirm={handleConfirmAddWarmupExercises}
+        initialSelectedIds={warmupExercises.map(w => w.exerciseId).filter((id): id is string => Boolean(id))}
+        categoryFilter="stretching"
       />
 
       <RoutineAiModal
@@ -617,6 +740,7 @@ export const CreateRoutineScreen = () => {
         initialDifficulty={difficultyLevel}
         userWeightKg={profile?.weight}
         userHeightM={profile?.height}
+        routineType={routineType}
       />
     </SafeAreaView>
   );
@@ -752,17 +876,91 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   warmupListBox: {
     marginTop: 10,
     backgroundColor: colors.surface,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.borderGlow,
     padding: 12,
-    gap: 6,
+    gap: 10,
   },
   warmupItemText: {
     fontFamily: 'Geist_400Regular',
     fontSize: 12,
     color: colors.mutedText,
     lineHeight: 18,
+  },
+  warmupExRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderGlow,
+  },
+  warmupThumbBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceLight,
+    borderWidth: 1,
+    borderColor: colors.borderGlow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  warmupThumb: {
+    width: 40,
+    height: 40,
+  },
+  warmupExName: {
+    fontFamily: 'Geist_600SemiBold',
+    fontSize: 13,
+    color: colors.text,
+  },
+  warmupExFocus: {
+    fontFamily: 'JetBrainsMono_400Regular',
+    fontSize: 10,
+    color: colors.mutedText,
+    marginTop: 2,
+  },
+  warmupStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLight,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.borderGlow,
+    paddingHorizontal: 6,
+    height: 30,
+    gap: 6,
+  },
+  warmupStepBtn: {
+    fontFamily: 'JetBrainsMono_600SemiBold',
+    fontSize: 15,
+    color: colors.neonCyan,
+    paddingHorizontal: 2,
+  },
+  warmupDurationText: {
+    fontFamily: 'JetBrainsMono_500Medium',
+    fontSize: 11,
+    color: colors.text,
+    minWidth: 28,
+    textAlign: 'center',
+  },
+  addWarmupBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0, 240, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 240, 255, 0.35)',
+  },
+  addWarmupBtnText: {
+    fontFamily: 'Geist_600SemiBold',
+    fontSize: 12,
+    color: colors.neonCyan,
   },
   cardioToggleCard: {
     backgroundColor: colors.surface,

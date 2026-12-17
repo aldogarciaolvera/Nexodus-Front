@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '../../../utils/ThemeContext';
 import { ThemeColors } from '../../../utils/theme';
-import { Activity, Play, Target, CheckCircle2, Sparkles } from 'lucide-react-native';
+import { Activity, Play, Target, CheckCircle2, Cpu } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserService } from '../../../services/user.service';
@@ -318,7 +318,7 @@ export const GymView = () => {
                   <Text style={styles.exerciseTitle} numberOfLines={1}>{routine.name}</Text>
                   <View style={[styles.originPill, routine.isAiGenerated && styles.originPillAi]}>
                     {routine.isAiGenerated && (
-                      <Sparkles color={theme.colors.neonCyan} size={10} />
+                      <Cpu color={theme.colors.neonCyan} size={10} />
                     )}
                     <Text style={[styles.originPillText, routine.isAiGenerated && styles.originPillTextAi]}>
                       {routine.isAiGenerated ? 'IA' : 'MANUAL'}
