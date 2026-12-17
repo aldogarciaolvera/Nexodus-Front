@@ -40,7 +40,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
   const [selectedHabitForDetail, setSelectedHabitForDetail] = useState<HabitDto | null>(null);
   const [editingHabit, setEditingHabit] = useState<HabitDto | null>(null);
 
-  const isModalVisible = isCreateModalOpen ?? internalCreateModalVisible;
+  const isModalVisible = Boolean(isCreateModalOpen) || internalCreateModalVisible;
 
   const handleCloseModal = () => {
     setInternalCreateModalVisible(false);
@@ -218,8 +218,11 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
         visible={!!selectedHabitForDetail}
         onClose={() => setSelectedHabitForDetail(null)}
         onEdit={(h) => {
+          setSelectedHabitForDetail(null);
           setEditingHabit(h);
-          setInternalCreateModalVisible(true);
+          setTimeout(() => {
+            setInternalCreateModalVisible(true);
+          }, 120);
         }}
         onDelete={handleDeleteHabit}
       />

@@ -31,6 +31,8 @@ import {
 } from 'lucide-react-native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
+import { queryKeys } from '../../../services/queryKeys';
 import { ThemeColors } from '../../../utils/theme';
 import { useAlertStore } from '../../../store/alertStore';
 import { useEquipmentStore } from '../../../store/equipmentStore';
@@ -103,7 +105,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
 }) => {
   const isStretching = routineType === 'Stretching';
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const showAlert = useAlertStore((state) => state.showAlert);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
@@ -120,6 +122,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
   const [considerRecovery, setConsiderRecovery] = useState(true);
   const [generatedRoutine, setGeneratedRoutine] = useState<GeneratedAiRoutineResponse | null>(null);
   const [swappingExerciseId, setSwappingExerciseId] = useState<string | null>(null);
+  const [sessionSwappedIds, setSessionSwappedIds] = useState<string[]>([]);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
@@ -170,7 +173,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
   };
 
   const { data: recoveryList = [] } = useQuery({
-    queryKey: ['muscleRecovery'],
+    queryKey: queryKeys.gym.muscleRecovery,
     queryFn: gymService.getMuscleRecoveryStatus,
     enabled: visible,
     staleTime: 5 * 60 * 1000,
@@ -186,6 +189,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
     mutationFn: (req: GenerateAiRoutineRequest) => gymService.generateAiRoutine(req),
     onSuccess: (data) => {
       setGeneratedRoutine(data);
+      setSessionSwappedIds([]);
       setTimeout(() => {
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       }, 100);
@@ -232,12 +236,23 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
     });
   };
 
-  const handleSwapExercise = async (exerciseIdToReplace: string) => {
+  const handleSwapExercise = async (
+    exerciseIdToReplace: string,
+    reason: 'NoEquipment' | 'Preference' = 'Preference'
+  ) => {
     if (!generatedRoutine || swappingExerciseId) return;
     setSwappingExerciseId(exerciseIdToReplace);
     try {
-      await excludeExercise(exerciseIdToReplace);
-      const updatedExcluded = Array.from(new Set([...excludedExerciseIds, exerciseIdToReplace]));
+      if (reason === 'NoEquipment') {
+        await excludeExercise(exerciseIdToReplace);
+      }
+
+      const nextSessionSwapped = Array.from(new Set([...sessionSwappedIds, exerciseIdToReplace]));
+      setSessionSwappedIds(nextSessionSwapped);
+
+      const updatedExcluded = Array.from(
+        new Set([...excludedExerciseIds, ...nextSessionSwapped, exerciseIdToReplace])
+      );
       const replacement = await gymService.swapAiExercise({
         exerciseIdToReplace,
         currentRoutineExerciseIds: generatedRoutine.exercises.map((e) => e.exerciseId),
@@ -247,6 +262,7 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
         difficultyLevel,
         routineName: generatedRoutine.name,
         routineType,
+        reason,
       });
 
       setGeneratedRoutine((prev) => {
@@ -260,7 +276,9 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
       });
       showAlert(
         'Ejercicio Reemplazado',
-        `Descartamos esa máquina de tus recomendaciones y la cambiamos por "${replacement.name}".`,
+        reason === 'NoEquipment'
+          ? `Guardamos que no cuentas con esa máquina y la cambiamos por "${replacement.name}".`
+          : `Sustituimos el ejercicio por "${replacement.name}" sin modificar tu equipo guardado.`,
         'success'
       );
     } catch (e: any) {
@@ -475,25 +493,45 @@ export const RoutineAiModal: React.FC<RoutineAiModalProps> = ({
                         <Text style={styles.previewExNotes}>{ex.notes}</Text>
                       )}
 
-                      <TouchableOpacity
-                        style={styles.swapBtn}
-                        onPress={() => handleSwapExercise(ex.exerciseId)}
-                        disabled={Boolean(swappingExerciseId)}
-                        activeOpacity={0.75}
-                      >
-                        {isSwapping ? (
+                      {isSwapping ? (
+                        <View style={styles.swapBtn}>
                           <ActivityIndicator size="small" color={theme.colors.neonCyan} />
-                        ) : (
-                          <>
+                        </View>
+                      ) : isStretching ? (
+                        <TouchableOpacity
+                          style={styles.swapBtnPrimary}
+                          onPress={() => handleSwapExercise(ex.exerciseId, 'Preference')}
+                          disabled={Boolean(swappingExerciseId)}
+                          activeOpacity={0.75}
+                        >
+                          <RefreshCw color={theme.colors.neonCyan} size={13} />
+                          <Text style={styles.swapBtnPrimaryText}>
+                            Cambiar esta postura por otra equivalente
+                          </Text>
+                        </TouchableOpacity>
+                      ) : (
+                        <View style={styles.swapActionsRow}>
+                          <TouchableOpacity
+                            style={[styles.swapBtnPrimary, styles.flex1]}
+                            onPress={() => handleSwapExercise(ex.exerciseId, 'Preference')}
+                            disabled={Boolean(swappingExerciseId)}
+                            activeOpacity={0.75}
+                          >
+                            <RefreshCw color={theme.colors.neonCyan} size={13} />
+                            <Text style={styles.swapBtnPrimaryText}>Cambiar ejercicio</Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={[styles.swapBtn, styles.flex1]}
+                            onPress={() => handleSwapExercise(ex.exerciseId, 'NoEquipment')}
+                            disabled={Boolean(swappingExerciseId)}
+                            activeOpacity={0.75}
+                          >
                             <Ban color={theme.colors.mutedText} size={13} />
-                            <Text style={styles.swapBtnText}>
-                              {isStretching
-                                ? 'Cambiar esta postura por otra equivalente'
-                                : 'No tengo esta máquina • Cambiar por equivalente'}
-                            </Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
+                            <Text style={styles.swapBtnText}>No tengo máquina</Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
                     </View>
                   );
                 })}
@@ -1211,18 +1249,39 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.mutedText,
       lineHeight: 17,
     },
+    swapActionsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 2,
+    },
+    swapBtnPrimary: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 9,
+      paddingHorizontal: 10,
+      borderRadius: 10,
+      backgroundColor: 'rgba(0, 240, 255, 0.08)',
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.35)',
+    },
+    swapBtnPrimaryText: {
+      fontFamily: 'Geist_600SemiBold',
+      fontSize: 12,
+      color: colors.neonCyan,
+    },
     swapBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
       paddingVertical: 9,
-      paddingHorizontal: 12,
+      paddingHorizontal: 10,
       borderRadius: 10,
       backgroundColor: colors.surfaceLight,
       borderWidth: 1,
       borderColor: colors.borderGlow,
-      marginTop: 2,
     },
     swapBtnText: {
       fontFamily: 'Geist_500Medium',

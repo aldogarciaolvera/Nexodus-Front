@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
+import { localStorage } from '../utils/localStorage';
+import { logger } from '../utils/logger';
 import { BiologicalSex, ActivityLevel, NutritionGoal, FastingProtocol } from '../utils/nutritionCalculator';
 
 export interface DietUserProfile {
@@ -61,9 +62,9 @@ export const useDietStore = create<DietState>((set, get) => ({
 
   initialize: async () => {
     try {
-      const storedProfileStr = await SecureStore.getItemAsync(STORE_KEY_DIET_PROFILE);
-      const storedWaterStr = await SecureStore.getItemAsync(STORE_KEY_WATER_LOG);
-      const storedFastingStr = await SecureStore.getItemAsync(STORE_KEY_FASTING);
+      const storedProfileStr = await localStorage.getItem(STORE_KEY_DIET_PROFILE);
+      const storedWaterStr = await localStorage.getItem(STORE_KEY_WATER_LOG);
+      const storedFastingStr = await localStorage.getItem(STORE_KEY_FASTING);
 
       let dietProfile: DietUserProfile | null = null;
       let isConfigured = false;
@@ -118,20 +119,20 @@ export const useDietStore = create<DietState>((set, get) => ({
         initialized: true,
       });
     } catch (e) {
-      console.warn('[DietStore] Error initializing from SecureStore:', e);
+      logger.warn('[DietStore] Error initializing from SecureStore:', e);
       set({ initialized: true });
     }
   },
 
   saveDietProfile: async (profile: DietUserProfile) => {
     try {
-      await SecureStore.setItemAsync(STORE_KEY_DIET_PROFILE, JSON.stringify(profile));
+      await localStorage.setItem(STORE_KEY_DIET_PROFILE, JSON.stringify(profile));
       set({
         dietProfile: profile,
         isConfigured: true,
       });
     } catch (e) {
-      console.error('[DietStore] Error saving diet profile:', e);
+      logger.error('[DietStore] Error saving diet profile:', e);
       throw e;
     }
   },
@@ -149,12 +150,12 @@ export const useDietStore = create<DietState>((set, get) => ({
     });
 
     try {
-      await SecureStore.setItemAsync(
+      await localStorage.setItem(
         STORE_KEY_WATER_LOG,
         JSON.stringify({ date: today, amount: newAmount })
       );
     } catch (e) {
-      console.warn('[DietStore] Error storing water log:', e);
+      logger.warn('[DietStore] Error storing water log:', e);
     }
   },
 
@@ -165,12 +166,12 @@ export const useDietStore = create<DietState>((set, get) => ({
       lastWaterDate: today,
     });
     try {
-      await SecureStore.setItemAsync(
+      await localStorage.setItem(
         STORE_KEY_WATER_LOG,
         JSON.stringify({ date: today, amount: 0 })
       );
     } catch (e) {
-      console.warn('[DietStore] Error resetting water log:', e);
+      logger.warn('[DietStore] Error resetting water log:', e);
     }
   },
 
@@ -182,9 +183,9 @@ export const useDietStore = create<DietState>((set, get) => ({
     };
     set({ fastingState: state });
     try {
-      await SecureStore.setItemAsync(STORE_KEY_FASTING, JSON.stringify(state));
+      await localStorage.setItem(STORE_KEY_FASTING, JSON.stringify(state));
     } catch (e) {
-      console.warn('[DietStore] Error saving fasting state:', e);
+      logger.warn('[DietStore] Error saving fasting state:', e);
     }
   },
 
@@ -197,9 +198,9 @@ export const useDietStore = create<DietState>((set, get) => ({
     };
     set({ fastingState: state });
     try {
-      await SecureStore.setItemAsync(STORE_KEY_FASTING, JSON.stringify(state));
+      await localStorage.setItem(STORE_KEY_FASTING, JSON.stringify(state));
     } catch (e) {
-      console.warn('[DietStore] Error saving fasting state:', e);
+      logger.warn('[DietStore] Error saving fasting state:', e);
     }
   },
 
@@ -209,9 +210,9 @@ export const useDietStore = create<DietState>((set, get) => ({
       isConfigured: false,
     });
     try {
-      await SecureStore.deleteItemAsync(STORE_KEY_DIET_PROFILE);
+      await localStorage.removeItem(STORE_KEY_DIET_PROFILE);
     } catch (e) {
-      console.warn('[DietStore] Error deleting diet profile:', e);
+      logger.warn('[DietStore] Error deleting diet profile:', e);
     }
   },
 }));

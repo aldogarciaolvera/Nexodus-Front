@@ -53,7 +53,7 @@ export const FoodBudgetCard: React.FC<FoodBudgetCardProps> = ({ currentTarget })
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const { data: budget, isLoading } = useQuery({
-    queryKey: ['diet', 'budgetSummary'],
+    queryKey: queryKeys.diet.budgetSummary,
     queryFn: dietService.getFoodBudgetSummary,
     staleTime: 2 * 60 * 1000,
   });
@@ -104,7 +104,7 @@ export const FoodBudgetCard: React.FC<FoodBudgetCardProps> = ({ currentTarget })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.target });
-      queryClient.invalidateQueries({ queryKey: ['diet', 'budgetSummary'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.budgetSummary });
       showAlert('Presupuesto Guardado', 'Tu presupuesto de comidas ha sido actualizado.', 'success');
       setShowConfig(false);
     },

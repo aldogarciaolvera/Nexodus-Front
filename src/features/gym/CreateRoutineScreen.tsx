@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Keyboa
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { useTheme } from '../../utils/ThemeContext';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { ThemeColors } from '../../utils/theme';
 import { ArrowLeft, Plus, Save, BrainCircuit, Cpu, Flame, HeartPulse, Trash2 } from 'lucide-react-native';
 import { Image } from 'expo-image';
@@ -40,7 +41,7 @@ const mapDifficultyToWeightLevel = (difficulty: string): 'Beginner' | 'Intermedi
 
 export const CreateRoutineScreen = () => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation();
   const route = useRoute<RouteProp<{ params: { routineId?: string; routineType?: 'Strength' | 'Stretching'; openAiModal?: boolean } }>>();
   const routineId = route.params?.routineId;
@@ -431,7 +432,7 @@ export const CreateRoutineScreen = () => {
               <View style={{ flex: 1 }}>
                 <Text style={styles.aiBannerTitle}>Generar con IA</Text>
                 <Text style={styles.aiBannerSub}>
-                  Crea series, reps y descansos con los ejercicios de tu BD
+                  Crea series, reps y descansos.
                 </Text>
               </View>
               <Text style={styles.aiBannerArrow}>→</Text>

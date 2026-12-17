@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { TodoDto } from '../services/todo.service';
+import { logger } from './logger';
 
 // Register global notification behavior so foreground banners, alerts, and sounds fire reliably
 Notifications.setNotificationHandler({
@@ -47,7 +48,7 @@ export async function requestNotificationPermissions(): Promise<boolean> {
     }
     return finalStatus === 'granted';
   } catch (error) {
-    console.warn('Error requesting notification permissions:', error);
+    logger.warn('Error requesting notification permissions:', error);
     return false;
   }
 }
@@ -122,7 +123,7 @@ export async function scheduleTodoNotification(todo: TodoDto) {
 
   const time = parseNotificationHourAndMinute(todo.notificationTime);
   if (!time) {
-    console.warn('Invalid notificationTime format:', todo.notificationTime);
+    logger.warn('Invalid notificationTime format:', todo.notificationTime);
     return;
   }
 
@@ -224,7 +225,7 @@ export async function cancelTodoNotification(todo: TodoDto | { id: string }) {
       await Notifications.cancelScheduledNotificationAsync(`${todo.id}-${weekday}`);
     }
   } catch (e) {
-    console.warn('Error canceling todo notification:', e);
+    logger.warn('Error canceling todo notification:', e);
   }
 }
 
@@ -303,7 +304,7 @@ export async function cancelHabitNotification(habit: { id: string }) {
       await Notifications.cancelScheduledNotificationAsync(`habit-${habit.id}-weekday-${weekday}`);
     }
   } catch (e) {
-    console.warn('Error canceling habit notification:', e);
+    logger.warn('Error canceling habit notification:', e);
   }
 }
 

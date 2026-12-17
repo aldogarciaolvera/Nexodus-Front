@@ -8,6 +8,130 @@ export interface WeightRecommendation {
   suggestedReps: number;
 }
 
+export interface ExerciseLoadBreakdown {
+  category: 'barbell' | 'dumbbell' | 'machine' | 'kettlebell' | 'bodyweight';
+  stepKg: number;
+  shortLabel: string;
+  detailLabel: string;
+  platesPerSide?: number[];
+}
+
+const STANDARD_PLATES_KG = [20, 15, 10, 5, 2.5, 1.25];
+
+function computePlatesPerSide(perSideKg: number): number[] {
+  const plates: number[] = [];
+  let remaining = Math.round(perSideKg * 100) / 100;
+  for (const plate of STANDARD_PLATES_KG) {
+    while (remaining >= plate - 0.01) {
+      plates.push(plate);
+      remaining = Math.round((remaining - plate) * 100) / 100;
+    }
+  }
+  return plates;
+}
+
+function formatPlatesList(plates: number[]): string {
+  if (plates.length === 0) return '';
+  const counts = new Map<number, number>();
+  for (const p of plates) {
+    counts.set(p, (counts.get(p) || 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([p, qty]) => (qty > 1 ? `${qty}×${p}kg` : `${p}kg`))
+    .join(' + ');
+}
+
+/**
+ * Translates a numeric weight (kg) into an immediately understandable gym instruction:
+ * - Barbell: bar weight + exact plates to load on EACH side
+ * - Dumbbell: exact dumbbell weight to grab in EACH hand
+ * - Machine / Cable: stack/selector weight
+ * - Bodyweight: no external load
+ */
+export function describeExerciseLoad(
+  exercise: Partial<Exercise> | undefined | null,
+  weightKg: number,
+  barWeightKg = 20
+): ExerciseLoadBreakdown {
+  const eq = normalize(exercise?.equipment);
+  const name = normalize(exercise?.name);
+  const safeWeight = Math.max(0, Number(weightKg) || 0);
+
+  if (
+    eq === 'body weight' ||
+    eq === 'bodyweight' ||
+    eq === 'none' ||
+    (safeWeight === 0 && !eq.includes('barbell') && !eq.includes('dumbbell') && !eq.includes('machine') && !eq.includes('cable'))
+  ) {
+    return {
+      category: 'bodyweight',
+      stepKg: 2.5,
+      shortLabel: safeWeight > 0 ? `Lastrado +${safeWeight} kg` : 'Peso corporal',
+      detailLabel: safeWeight > 0
+        ? `Peso corporal + ${safeWeight} kg de lastre`
+        : 'Sin discos ni mancuernas (peso corporal)',
+    };
+  }
+
+  if (eq.includes('dumbbell') || eq.includes('mancuerna') || name.includes('dumbbell') || name.includes('mancuerna')) {
+    return {
+      category: 'dumbbell',
+      stepKg: 2,
+      shortLabel: `${safeWeight} kg c/mano`,
+      detailLabel: safeWeight > 0
+        ? `Mancuerna de ${safeWeight} kg en cada mano (${safeWeight * 2} kg total)`
+        : 'Elige el peso de cada mancuerna',
+    };
+  }
+
+  if (eq.includes('kettlebell') || name.includes('kettlebell')) {
+    return {
+      category: 'kettlebell',
+      stepKg: 2,
+      shortLabel: `Pesa rusa ${safeWeight} kg`,
+      detailLabel: `Usa una kettlebell de ${safeWeight} kg`,
+    };
+  }
+
+  if (
+    eq.includes('barbell') ||
+    eq.includes('barra') ||
+    eq.includes('smith') ||
+    eq.includes('olympic')
+  ) {
+    const effectiveBar = eq.includes('smith') ? 15 : barWeightKg;
+    if (safeWeight <= effectiveBar) {
+      return {
+        category: 'barbell',
+        stepKg: 2.5,
+        shortLabel: `Solo barra (${effectiveBar}kg)`,
+        detailLabel: `Usa solo la barra (${effectiveBar} kg, sin discos a los lados)`,
+        platesPerSide: [],
+      };
+    }
+
+    const perSide = (safeWeight - effectiveBar) / 2;
+    const plates = computePlatesPerSide(perSide);
+    const formatted = formatPlatesList(plates);
+    return {
+      category: 'barbell',
+      stepKg: 2.5,
+      shortLabel: formatted ? `${formatted} c/lado` : `${perSide.toFixed(1)}kg c/lado`,
+      detailLabel: formatted
+        ? `Barra ${effectiveBar}kg + ${formatted} de cada lado`
+        : `Barra ${effectiveBar}kg + ${perSide.toFixed(1)}kg de cada lado`,
+      platesPerSide: plates,
+    };
+  }
+
+  return {
+    category: 'machine',
+    stepKg: 2.5,
+    shortLabel: `Máquina: ${safeWeight} kg`,
+    detailLabel: `Coloca ${safeWeight} kg en la máquina o polea`,
+  };
+}
+
 /**
  * Normalizes text to assist in keyword matching
  */

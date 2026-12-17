@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, StyleProp, TextStyle } from 'react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { Activity, Play, Target, CheckCircle2, Cpu } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserService } from '../../../services/user.service';
 import { gymService } from '../../../services/gym.service';
 import { useAlertStore, AlertState } from '../../../store/alertStore';
 import { Skeleton } from '../../../components/Skeleton';
+import { ErrorState } from '../../../components/ErrorState';
 import { useWorkoutStore } from '../../../store/workoutStore';
 import { GymOnboardingModal } from './GymOnboardingModal';
 import { MuscleRecoveryCard } from './MuscleRecoveryCard';
@@ -18,7 +20,7 @@ import { CardioView } from './CardioView';
 import { AppNavigationProp } from '../../../utils/navigation';
 import { queryKeys } from '../../../services/queryKeys';
 
-const SessionDurationText = React.memo(({ style }: { style: any }) => {
+const SessionDurationText = React.memo(({ style }: { style: StyleProp<TextStyle> }) => {
   const elapsedSeconds = useWorkoutStore((s) => s.elapsedSeconds);
   const isActive = useWorkoutStore((s) => s.isActive);
   const isPaused = useWorkoutStore((s) => s.isPaused);
@@ -35,7 +37,7 @@ const SessionDurationText = React.memo(({ style }: { style: any }) => {
 
 export const GymView = () => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation<AppNavigationProp>();
   const queryClient = useQueryClient();
   const [activeSubTab, setActiveSubTab] = useState<'weights' | 'stretching' | 'cardio'>('weights');
@@ -67,26 +69,16 @@ export const GymView = () => {
     gcTime: 30 * 60 * 1000,
   });
 
-  const { data: routinesList = [], isLoading: isLoadingRoutines } = useQuery({
+  const {
+    data: routines = [],
+    isLoading: isLoadingRoutines,
+    isError: isErrorRoutines,
+    refetch: refetchRoutines,
+  } = useQuery({
     queryKey: queryKeys.gym.routines,
     queryFn: gymService.getRoutines,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-  });
-
-  const routineQueries = useQueries({
-    queries: routinesList.map(r => ({
-      queryKey: queryKeys.gym.routine(r.id),
-      queryFn: () => gymService.getRoutineById(r.id),
-      enabled: !!r.id,
-      staleTime: 10 * 60 * 1000,
-      gcTime: 30 * 60 * 1000,
-    }))
-  });
-
-  const routines = routinesList.map((r, index) => {
-    const fullRoutine = routineQueries[index]?.data;
-    return fullRoutine || r;
   });
 
   const deleteMutation = useMutation({
@@ -154,6 +146,16 @@ export const GymView = () => {
         <Skeleton width="100%" height={80} borderRadius={16} />
         <Skeleton width="100%" height={90} borderRadius={16} />
       </View>
+    );
+  }
+
+  if (isErrorRoutines && routines.length === 0) {
+    return (
+      <ErrorState
+        title="No se pudieron cargar tus rutinas"
+        message="Hubo un problema al sincronizar tu módulo de gimnasio."
+        onRetry={() => refetchRoutines()}
+      />
     );
   }
 
@@ -300,7 +302,7 @@ export const GymView = () => {
         const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
         // targetDay 1 = Monday, 7 = Sunday
         const dayName = routine.targetDay ? (routine.targetDay === 7 ? days[0] : days[routine.targetDay]) : 'Sin día asignado';
-        const totalExercises = routine.exercises?.length || 0;
+        const totalExercises = routine.exerciseCount ?? routine.exercises?.length ?? 0;
         
         return (
           <TouchableOpacity 

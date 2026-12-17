@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { jwtDecode } from 'jwt-decode';
+import { queryClient } from '../services/queryClient';
 
 interface User {
   name: string;
   email?: string;
   role?: string | string[];
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface AuthState {
@@ -25,13 +26,16 @@ interface AuthState {
 
 const decodeUser = (token: string): User | null => {
   try {
-    const decoded: any = jwtDecode(token);
+    const decoded = jwtDecode<Record<string, unknown>>(token);
+    const rawName = decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] ?? decoded.name;
+    const rawEmail = decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ?? decoded.email;
+    const rawRole = decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? decoded.role;
     return {
-      name: decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || decoded.name || 'Usuario',
-      email: decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] || decoded.email || '',
-      role: decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || decoded.role || '',
+      name: typeof rawName === 'string' ? rawName : 'Usuario',
+      email: typeof rawEmail === 'string' ? rawEmail : '',
+      role: typeof rawRole === 'string' || Array.isArray(rawRole) ? (rawRole as string | string[]) : '',
     };
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -50,20 +54,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     const refreshToken = await SecureStore.getItemAsync('refreshToken');
     if (refreshToken) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       try {
         const apiUrl = get().getApiUrl();
         await fetch(`${apiUrl}/api/auth/logout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refreshToken }),
+          signal: controller.signal,
         });
       } catch {
         // Silencioso si no hay conexión o token ya revocado
+      } finally {
+        clearTimeout(timeoutId);
       }
     }
     await SecureStore.deleteItemAsync('accessToken');
     await SecureStore.deleteItemAsync('refreshToken');
     await SecureStore.deleteItemAsync('lastActiveAt');
+    queryClient.clear();
     set({ accessToken: null, refreshToken: null, isAuthenticated: false, user: null });
   },
   updateAccessToken: async (token: string) => {
@@ -113,6 +123,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           await SecureStore.deleteItemAsync('accessToken');
           await SecureStore.deleteItemAsync('refreshToken');
           await SecureStore.deleteItemAsync('lastActiveAt');
+          queryClient.clear();
           set({ isAuthenticated: false, user: null });
           return;
         }

@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Clock, Dumbbell, ChevronRight, Flame } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../utils/ThemeContext';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { ThemeColors } from '../../utils/theme';
 import { useAuthStore } from '../../store/authStore';
 import { UserService } from '../../services/user.service';
@@ -32,7 +33,7 @@ import {
 export const SettingsScreen = () => {
   const theme = useTheme();
   const { isDarkMode, toggleTheme } = theme;
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation();
   const { logout, user } = useAuthStore();
   const [isProfileModalVisible, setProfileModalVisible] = useState(false);
@@ -149,7 +150,7 @@ export const SettingsScreen = () => {
                       { text: 'Reiniciar', style: 'default', onPress: () => Updates.reloadAsync() }
                     ]
                   });
-                } catch (fetchErr: any) {
+                } catch (fetchErr: unknown) {
                   useAlertStore.getState().showAlert('Error al Descargar', normalizeErrorMessage(fetchErr), 'error');
                 }
               }
@@ -166,7 +167,7 @@ export const SettingsScreen = () => {
           'success'
         );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       showAlert('Error', `No se pudo comprobar actualizaciones: ${normalizeErrorMessage(error)}`, 'error');
     } finally {
       setIsCheckingUpdates(false);

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
+import { localStorage } from '../utils/localStorage';
+import { logger } from '../utils/logger';
 
 export interface EquipmentItem {
   id: string;
@@ -77,10 +78,10 @@ export const useEquipmentStore = create<EquipmentState>((set, get) => ({
 
   initialize: async () => {
     try {
-      const storedProfiles = await SecureStore.getItemAsync(STORE_KEY_EQUIPMENT_PROFILES);
-      const storedActiveId = await SecureStore.getItemAsync(STORE_KEY_ACTIVE_PROFILE_ID);
-      const storedFilter = await SecureStore.getItemAsync(STORE_KEY_FILTER_ENABLED);
-      const storedExcluded = await SecureStore.getItemAsync(STORE_KEY_EXCLUDED_EXERCISES);
+      const storedProfiles = await localStorage.getItem(STORE_KEY_EQUIPMENT_PROFILES);
+      const storedActiveId = await localStorage.getItem(STORE_KEY_ACTIVE_PROFILE_ID);
+      const storedFilter = await localStorage.getItem(STORE_KEY_FILTER_ENABLED);
+      const storedExcluded = await localStorage.getItem(STORE_KEY_EXCLUDED_EXERCISES);
 
       let profiles = DEFAULT_PROFILES;
       if (storedProfiles) {
@@ -127,9 +128,9 @@ export const useEquipmentStore = create<EquipmentState>((set, get) => ({
   setActiveProfile: async (profileId: string) => {
     set({ activeProfileId: profileId });
     try {
-      await SecureStore.setItemAsync(STORE_KEY_ACTIVE_PROFILE_ID, profileId);
+      await localStorage.setItem(STORE_KEY_ACTIVE_PROFILE_ID, profileId);
     } catch (e) {
-      console.error('Error saving active profile', e);
+      logger.error('Error saving active profile', e);
     }
   },
 
@@ -149,18 +150,18 @@ export const useEquipmentStore = create<EquipmentState>((set, get) => ({
 
     set({ profiles: updatedProfiles });
     try {
-      await SecureStore.setItemAsync(STORE_KEY_EQUIPMENT_PROFILES, JSON.stringify(updatedProfiles));
+      await localStorage.setItem(STORE_KEY_EQUIPMENT_PROFILES, JSON.stringify(updatedProfiles));
     } catch (e) {
-      console.error('Error saving equipment profiles', e);
+      logger.error('Error saving equipment profiles', e);
     }
   },
 
   setFilterEnabled: async (enabled: boolean) => {
     set({ filterEnabled: enabled });
     try {
-      await SecureStore.setItemAsync(STORE_KEY_FILTER_ENABLED, String(enabled));
+      await localStorage.setItem(STORE_KEY_FILTER_ENABLED, String(enabled));
     } catch (e) {
-      console.error('Error saving filter state', e);
+      logger.error('Error saving filter state', e);
     }
   },
 
@@ -170,9 +171,9 @@ export const useEquipmentStore = create<EquipmentState>((set, get) => ({
     const updated = [...current, exerciseId];
     set({ excludedExerciseIds: updated });
     try {
-      await SecureStore.setItemAsync(STORE_KEY_EXCLUDED_EXERCISES, JSON.stringify(updated));
+      await localStorage.setItem(STORE_KEY_EXCLUDED_EXERCISES, JSON.stringify(updated));
     } catch (e) {
-      console.error('Error saving excluded exercises', e);
+      logger.error('Error saving excluded exercises', e);
     }
   },
 
@@ -180,18 +181,18 @@ export const useEquipmentStore = create<EquipmentState>((set, get) => ({
     const updated = get().excludedExerciseIds.filter(id => id !== exerciseId);
     set({ excludedExerciseIds: updated });
     try {
-      await SecureStore.setItemAsync(STORE_KEY_EXCLUDED_EXERCISES, JSON.stringify(updated));
+      await localStorage.setItem(STORE_KEY_EXCLUDED_EXERCISES, JSON.stringify(updated));
     } catch (e) {
-      console.error('Error restoring excluded exercise', e);
+      logger.error('Error restoring excluded exercise', e);
     }
   },
 
   clearExcludedExercises: async () => {
     set({ excludedExerciseIds: [] });
     try {
-      await SecureStore.deleteItemAsync(STORE_KEY_EXCLUDED_EXERCISES);
+      await localStorage.removeItem(STORE_KEY_EXCLUDED_EXERCISES);
     } catch (e) {
-      console.error('Error clearing excluded exercises', e);
+      logger.error('Error clearing excluded exercises', e);
     }
   },
 
@@ -204,9 +205,9 @@ export const useEquipmentStore = create<EquipmentState>((set, get) => ({
     set({ profiles: updatedProfiles });
 
     try {
-      await SecureStore.setItemAsync(STORE_KEY_EQUIPMENT_PROFILES, JSON.stringify(updatedProfiles));
+      await localStorage.setItem(STORE_KEY_EQUIPMENT_PROFILES, JSON.stringify(updatedProfiles));
     } catch (e) {
-      console.error('Error resetting profile', e);
+      logger.error('Error resetting profile', e);
     }
   },
 

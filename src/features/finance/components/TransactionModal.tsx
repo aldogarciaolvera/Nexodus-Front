@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, Animated, KeyboardAvoidingView, Platform } from 'react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { FinanceService, FinanceTransaction } from '../../../services/finance.service';
 import { ActionSheet } from '../../../components/ActionSheet';
@@ -22,7 +23,7 @@ interface TransactionModalProps {
 
 export const TransactionModal = ({ visible, onClose, categories = [], transactions = [], onSuccess, editingTransaction }: TransactionModalProps) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -85,7 +86,7 @@ export const TransactionModal = ({ visible, onClose, categories = [], transactio
   }, [visible, editingTransaction]);
 
   const mutation = useMutation({
-    mutationFn: async (newTx: any) => {
+    mutationFn: async (newTx: Omit<FinanceTransaction, 'id'>) => {
       if (editingTransaction) {
         return FinanceService.update(editingTransaction.id!, newTx);
       } else {
@@ -96,24 +97,24 @@ export const TransactionModal = ({ visible, onClose, categories = [], transactio
       await queryClient.cancelQueries({ queryKey: queryKeys.finance.transactions });
       await queryClient.cancelQueries({ queryKey: queryKeys.finance.summary });
 
-      const previousTransactions = queryClient.getQueryData(queryKeys.finance.transactions);
+      const previousTransactions = queryClient.getQueryData<FinanceTransaction[]>(queryKeys.finance.transactions);
       const previousSummary = queryClient.getQueryData(queryKeys.finance.summary);
 
-      queryClient.setQueryData(queryKeys.finance.transactions, (old: any) => {
-        const tx = {
+      queryClient.setQueryData<FinanceTransaction[]>(queryKeys.finance.transactions, (old) => {
+        const tx: FinanceTransaction = {
           id: editingTransaction ? editingTransaction.id : Math.random().toString(),
           ...newTx,
           transactionDate: editingTransaction ? editingTransaction.transactionDate : new Date().toISOString(),
         };
         if (editingTransaction && old) {
-          return old.map((t: any) => t.id === editingTransaction.id ? tx : t);
+          return old.map((t) => t.id === editingTransaction.id ? tx : t);
         }
         return old ? [tx, ...old] : [tx];
       });
 
       return { previousTransactions, previousSummary };
     },
-    onError: (err: any, newTx, context) => {
+    onError: (err: Error, _newTx, context) => {
       queryClient.setQueryData(queryKeys.finance.transactions, context?.previousTransactions);
       queryClient.setQueryData(queryKeys.finance.summary, context?.previousSummary);
       showAlert('Error', err.message || (editingTransaction ? 'No se pudo actualizar la transacción' : 'No se pudo crear la transacción'), 'error');
@@ -180,8 +181,8 @@ export const TransactionModal = ({ visible, onClose, categories = [], transactio
       const previousCategories = queryClient.getQueryData(queryKeys.finance.categories);
       const previousTransactions = queryClient.getQueryData(queryKeys.finance.transactions);
 
-      queryClient.setQueryData(queryKeys.finance.categories, (old: any) => old?.filter((c: any) => c.id !== categoryId));
-      queryClient.setQueryData(queryKeys.finance.transactions, (old: any) => old?.filter((t: any) => t.categoryId !== categoryId));
+      queryClient.setQueryData<Category[]>(queryKeys.finance.categories, (old) => old?.filter((c) => c.id !== categoryId));
+      queryClient.setQueryData<FinanceTransaction[]>(queryKeys.finance.transactions, (old) => old?.filter((t) => t.categoryId !== categoryId));
 
       return { previousCategories, previousTransactions };
     },
@@ -337,7 +338,7 @@ export const TransactionModal = ({ visible, onClose, categories = [], transactio
         editingCategory={editingCategory}
         onSuccess={(savedCat) => {
           setSelectedCategory(savedCat.id!);
-          queryClient.invalidateQueries({ queryKey: ['categories'] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.finance.categories });
           if (onSuccess) onSuccess();
         }}
       />

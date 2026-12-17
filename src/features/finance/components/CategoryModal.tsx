@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { logger } from '../../../utils/logger';
 import { ThemeColors } from '../../../utils/theme';
 import { Category, CategoryService } from '../../../services/category.service';
 import { ActionSheet } from '../../../components/ActionSheet';
@@ -58,7 +59,7 @@ export const CategoryModal = ({ visible, onClose, editingCategory, onSuccess }: 
       onClose();
     },
     onError: (error) => {
-      console.error(error);
+      logger.error(error);
       showAlert('Error', 'Fallo al guardar categoría', 'error');
     }
   });

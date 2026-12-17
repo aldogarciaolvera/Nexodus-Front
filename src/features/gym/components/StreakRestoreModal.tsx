@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { Shield, Flame, X, Coins } from 'lucide-react-native';
 import { gamificationService } from '../../../services/gamification.service';
@@ -26,7 +27,7 @@ export const StreakRestoreModal: React.FC<StreakRestoreModalProps> = ({
   onRestored,
 }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const [loading, setLoading] = useState(false);
 
   const handleRestore = async () => {
@@ -60,12 +61,14 @@ export const StreakRestoreModal: React.FC<StreakRestoreModalProps> = ({
             onPress={onClose} 
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar modal de restauración de racha"
           >
             <X size={18} color={theme.colors.mutedText} />
           </TouchableOpacity>
 
           <View style={styles.iconContainer}>
-            <Flame size={32} color="#00F0FF" />
+            <Flame size={32} color={theme.colors.neonIce} />
           </View>
 
           <Text style={styles.title}>THE NEXODUS PROTOCOL</Text>
@@ -80,7 +83,7 @@ export const StreakRestoreModal: React.FC<StreakRestoreModalProps> = ({
           <View style={styles.resourceCard}>
             <View style={styles.resourceRow}>
               <View style={styles.resourceLeft}>
-                <Coins size={16} color="#F59E0B" />
+                <Coins size={16} color={theme.colors.warning} />
                 <Text style={styles.resourceLabel}>Tus Cyphers</Text>
               </View>
               <Text style={styles.resourceValue}>{cyphers} ⬡</Text>
@@ -88,7 +91,7 @@ export const StreakRestoreModal: React.FC<StreakRestoreModalProps> = ({
 
             <View style={styles.resourceRow}>
               <View style={styles.resourceLeft}>
-                <Shield size={16} color="#00F0FF" />
+                <Shield size={16} color={theme.colors.neonIce} />
                 <Text style={styles.resourceLabel}>Escudos Disponibles</Text>
               </View>
               <Text style={styles.resourceValue}>{freezesAvailable}</Text>
@@ -156,7 +159,7 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 30,
       backgroundColor: 'rgba(0, 240, 255, 0.1)',
       borderWidth: 1,
-      borderColor: '#00F0FF',
+      borderColor: colors.neonIce,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: 16,
@@ -164,7 +167,7 @@ const createStyles = (colors: ThemeColors) =>
     title: {
       fontFamily: 'JetBrainsMono_700Bold',
       fontSize: 10,
-      color: '#00F0FF',
+      color: colors.neonIce,
       letterSpacing: 2,
       fontWeight: '700',
       marginBottom: 4,
@@ -185,7 +188,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 16,
     },
     highlight: {
-      color: '#00F0FF',
+      color: colors.neonIce,
       fontFamily: 'JetBrainsMono_700Bold',
       fontWeight: '700',
     },
@@ -226,7 +229,7 @@ const createStyles = (colors: ThemeColors) =>
     costText: {
       fontFamily: 'JetBrainsMono_500Medium',
       fontSize: 10,
-      color: '#F59E0B',
+      color: colors.warning,
       textAlign: 'center',
     },
     actionBtn: {

@@ -18,6 +18,7 @@ import {
 } from '../../../services/habit.service';
 import { queryKeys } from '../../../services/queryKeys';
 import { HabitHeatmapGrid } from './HabitHeatmapGrid';
+import { Skeleton } from '../../../components/Skeleton';
 import {
   X,
   Flame,
@@ -124,6 +125,9 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
                   onEdit(habit);
                 }}
                 style={[styles.actionIconBtn, { backgroundColor: theme.colors.surfaceLight }]}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Editar hábito ${habit.name}`}
               >
                 <Edit2 size={16} color={theme.colors.text} />
               </TouchableOpacity>
@@ -131,11 +135,20 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
               <TouchableOpacity
                 onPress={() => onDelete(habit.id)}
                 style={[styles.actionIconBtn, { backgroundColor: theme.colors.error + '20' }]}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Eliminar hábito ${habit.name}`}
               >
                 <Trash2 size={16} color={theme.colors.error} />
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={onClose} style={[styles.actionIconBtn, { backgroundColor: theme.colors.surfaceLight }]}>
+              <TouchableOpacity
+                onPress={onClose}
+                style={[styles.actionIconBtn, { backgroundColor: theme.colors.surfaceLight }]}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar detalle de hábito"
+              >
                 <X size={18} color={theme.colors.mutedText} />
               </TouchableOpacity>
             </View>
@@ -198,7 +211,7 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
 
               {isLoadingStats ? (
                 <View style={styles.loadingBox}>
-                  <ActivityIndicator size="small" color={habitColor} />
+                  <Skeleton width="100%" height={116} borderRadius={14} />
                 </View>
               ) : (
                 <View style={[styles.calendarCard, { backgroundColor: theme.colors.surfaceLight, borderColor: theme.colors.borderGlow }]}>
@@ -209,6 +222,8 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
                     cellGap={3.5}
                     scrollable={true}
                     showDayLabels={true}
+                    selectedDate={selectedCell?.date}
+                    autoScrollToEnd={true}
                     onPressCell={handleCellPress}
                   />
 

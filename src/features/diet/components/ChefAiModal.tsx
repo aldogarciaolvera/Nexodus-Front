@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { useAlertStore } from '../../../store/alertStore';
 import { queryKeys } from '../../../services/queryKeys';
@@ -52,7 +53,7 @@ export const ChefAiModal: React.FC<ChefAiModalProps> = ({
   remainingFat,
 }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const showAlert = useAlertStore((state) => state.showAlert);
   const queryClient = useQueryClient();
 
@@ -70,7 +71,7 @@ export const ChefAiModal: React.FC<ChefAiModalProps> = ({
   } = useSafeKeyboardScroll(120, 40);
 
   const { data: budgetSummary } = useQuery({
-    queryKey: ['diet', 'budgetSummary'],
+    queryKey: queryKeys.diet.budgetSummary,
     queryFn: dietService.getFoodBudgetSummary,
     enabled: visible,
     staleTime: 2 * 60 * 1000,
@@ -89,7 +90,7 @@ export const ChefAiModal: React.FC<ChefAiModalProps> = ({
       setGeneratedRecipe(recipe);
       showAlert('Receta Diseñada', `Chef IA creó "${recipe.name}" para tus macros.`, 'success');
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       showAlert('Error del Chef IA', e?.message || 'No se pudo generar la receta con Gemini.', 'error');
     },
   });
@@ -101,17 +102,17 @@ export const ChefAiModal: React.FC<ChefAiModalProps> = ({
       date: string;
       mealType: string;
       servings: number;
-      fallbackRecipe?: any;
+      fallbackRecipe?: Parameters<typeof recipeService.logRecipeAsMeal>[0]['fallbackRecipe'];
     }) => recipeService.logRecipeAsMeal(data),
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.daily(vars.date) });
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.pantry });
-      queryClient.invalidateQueries({ queryKey: ['recipes'] });
-      queryClient.invalidateQueries({ queryKey: ['dietFoods'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.recipesAll });
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.foodsAll });
       showAlert('Plato Registrado', `"${generatedRecipe?.name}" registrado en tu diario, alimentos guardados e inventario actualizado.`, 'success');
       handleClose();
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       showAlert('Error', e?.message || 'No se pudo registrar la comida.', 'error');
     },
   });

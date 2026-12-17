@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { X, PauseCircle, Trash2, AlertTriangle } from 'lucide-react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 
 interface ExitWorkoutModalProps {
@@ -25,7 +26,7 @@ export const ExitWorkoutModal = React.memo(({
   onConfirmDiscard,
 }: ExitWorkoutModalProps) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -59,6 +60,8 @@ export const ExitWorkoutModal = React.memo(({
             onPress={handleClose}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             disabled={isDeleting}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar modal"
           >
             <X size={20} color={theme.colors.slate400} />
           </TouchableOpacity>
@@ -89,7 +92,7 @@ export const ExitWorkoutModal = React.memo(({
                   activeOpacity={0.8}
                   onPress={() => setIsConfirmingDiscard(true)}
                 >
-                  <Trash2 size={16} color="#FF3366" />
+                  <Trash2 size={16} color={theme.colors.error} />
                   <Text style={styles.destructiveOutlineText}>Descartar Sesión</Text>
                 </TouchableOpacity>
               </View>
@@ -98,7 +101,7 @@ export const ExitWorkoutModal = React.memo(({
             /* Step 2: Double Confirmation to Delete from DB */
             <View style={styles.content}>
               <View style={[styles.iconCircle, styles.dangerIconCircle]}>
-                <AlertTriangle size={28} color="#FF3366" />
+                <AlertTriangle size={28} color={theme.colors.error} />
               </View>
 
               <Text style={styles.title}>¿Eliminar la sesión?</Text>
@@ -114,10 +117,10 @@ export const ExitWorkoutModal = React.memo(({
                   disabled={isDeleting}
                 >
                   {isDeleting ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={theme.colors.white} />
                   ) : (
                     <>
-                      <Trash2 size={16} color="#FFFFFF" />
+                      <Trash2 size={16} color={theme.colors.white} />
                       <Text style={styles.dangerSolidText}>Sí, Eliminar de BD</Text>
                     </>
                   )}
@@ -238,13 +241,13 @@ const createStyles = (colors: ThemeColors) =>
     destructiveOutlineText: {
       fontFamily: 'Geist_600SemiBold',
       fontSize: 14,
-      color: '#FF3366',
+      color: colors.error,
     },
     dangerSolidBtn: {
       width: '100%',
       height: 48,
       borderRadius: 12,
-      backgroundColor: '#FF3366',
+      backgroundColor: colors.error,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -253,7 +256,7 @@ const createStyles = (colors: ThemeColors) =>
     dangerSolidText: {
       fontFamily: 'Geist_600SemiBold',
       fontSize: 14,
-      color: '#FFFFFF',
+      color: colors.white,
       fontWeight: '700',
     },
     secondaryBtn: {

@@ -50,6 +50,7 @@ export interface Routine {
   routineType?: 'Strength' | 'Stretching';
   isTemplate?: boolean;
   purpose?: string;
+  exerciseCount?: number;
   exercises: RoutineExercise[];
   createdAt: string;
   updatedAt?: string;
@@ -101,6 +102,7 @@ export interface SwapAiExerciseRequest {
   difficultyLevel: string;
   routineName?: string;
   routineType?: 'Strength' | 'Stretching';
+  reason?: 'NoEquipment' | 'Preference';
 }
 
 export interface GeneratedAiRoutineExercise {

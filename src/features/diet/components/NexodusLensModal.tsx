@@ -27,6 +27,7 @@ import {
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { useAlertStore } from '../../../store/alertStore';
 import { useSafeKeyboardScroll } from '../../../hooks/useSafeKeyboardScroll';
@@ -47,7 +48,7 @@ export const NexodusLensModal: React.FC<NexodusLensModalProps> = ({
   onAddAnalyzedMeal,
 }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const showAlert = useAlertStore((state) => state.showAlert);
 
   const [imageUri, setImageUri] = useState<string | null>(null);

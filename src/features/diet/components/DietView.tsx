@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { 
   Camera, 
@@ -40,7 +41,7 @@ const getLocalDateString = (d: Date = new Date()): string => {
 
 export const DietView = () => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const queryClient = useQueryClient();
   const showAlert = useAlertStore((state) => state.showAlert);
 
@@ -66,7 +67,7 @@ export const DietView = () => {
     gcTime: 30 * 60 * 1000,
   });
 
-  const isDietActive = Boolean(profile?.dieta ?? (profile as any)?.Dieta);
+  const isDietActive = Boolean(profile?.dieta ?? (profile as unknown as { Dieta?: boolean })?.Dieta);
 
   // Backend Target Query
   const { data: backendTarget } = useQuery({
@@ -111,7 +112,7 @@ export const DietView = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.daily(selectedDate) });
       showAlert('Comida Eliminada', 'Se eliminó el registro de la comida.', 'success');
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       showAlert('Error', e.message || 'No se pudo eliminar la comida.', 'error');
     },
   });
@@ -208,8 +209,8 @@ export const DietView = () => {
         isCompleted: !meal.isCompleted,
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.daily(selectedDate) });
-    } catch (e: any) {
-      showAlert('Error', e.message || 'No se pudo actualizar el estado de la comida.', 'error');
+    } catch (e: unknown) {
+      showAlert('Error', e instanceof Error ? e.message : 'No se pudo actualizar el estado de la comida.', 'error');
     }
   };
 

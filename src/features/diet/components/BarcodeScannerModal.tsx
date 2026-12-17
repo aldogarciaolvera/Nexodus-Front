@@ -11,6 +11,7 @@ import {
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { X, Zap, ZapOff, ScanBarcode, Camera, Check } from 'lucide-react-native';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { useAlertStore } from '../../../store/alertStore';
 
@@ -29,7 +30,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   onBarcodeScanned,
 }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const showAlert = useAlertStore((state) => state.showAlert);
 
   const [permission, requestPermission] = useCameraPermissions();

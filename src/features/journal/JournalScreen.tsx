@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../utils/ThemeContext';
+import { useThemedStyles } from '../../hooks/useThemedStyles';
 import { ThemeColors } from '../../utils/theme';
 import { Plus, CheckCircle2 } from 'lucide-react-native';
 import { Header } from '../../components/Header';
@@ -31,7 +32,7 @@ interface JournalScreenProps {
 
 export const JournalScreen: React.FC<JournalScreenProps> = ({ mode = 'idea' }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation<AppNavigationProp>();
   const navigateToPage = useCarouselNavStore((s) => s.navigateToPage);
 

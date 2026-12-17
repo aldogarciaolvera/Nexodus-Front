@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TouchableOpacity, Text, StyleSheet, TouchableOpacityProps, ActivityIndicator } from 'react-native';
 import { useTheme } from '../utils/ThemeContext';
 import { ThemeColors, ThemeTypography } from '../utils/theme';
@@ -13,7 +13,10 @@ export const Button: React.FC<ButtonProps> = ({ title, variant = 'primary', load
   const isPrimary = variant === 'primary';
   const isDisabled = disabled || loading;
   const theme = useTheme();
-  const styles = createStyles(theme.colors, theme.typography, theme.isDarkMode);
+  const styles = useMemo(
+    () => createStyles(theme.colors, theme.typography, theme.isDarkMode),
+    [theme.colors, theme.typography, theme.isDarkMode]
+  );
 
   return (
     <TouchableOpacity

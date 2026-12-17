@@ -28,6 +28,7 @@ import {
 } from 'lucide-react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../../utils/ThemeContext';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { ThemeColors } from '../../../utils/theme';
 import { useAlertStore } from '../../../store/alertStore';
 import { queryKeys } from '../../../services/queryKeys';
@@ -53,7 +54,7 @@ export const PantryModal: React.FC<PantryModalProps> = ({
   selectedDate,
 }) => {
   const theme = useTheme();
-  const styles = createStyles(theme.colors);
+  const styles = useThemedStyles(createStyles);
   const showAlert = useAlertStore((state) => state.showAlert);
   const queryClient = useQueryClient();
 
@@ -91,7 +92,7 @@ export const PantryModal: React.FC<PantryModalProps> = ({
       setNewItemName('');
       showAlert('Ingrediente Guardado', 'Se añadió a tu despensa.', 'success');
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       showAlert('Error', e?.message || 'No se pudo guardar el ingrediente.', 'error');
     },
   });
@@ -123,9 +124,9 @@ export const PantryModal: React.FC<PantryModalProps> = ({
         steps: sug.steps,
       });
       setSelectedRecipe(created);
-      queryClient.invalidateQueries({ queryKey: ['recipes'] });
-    } catch (e: any) {
-      showAlert('Error', e?.message || 'No se pudo abrir el detalle de la receta.', 'error');
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.recipesAll });
+    } catch (e: unknown) {
+      showAlert('Error', e instanceof Error ? e.message : 'No se pudo abrir el detalle de la receta.', 'error');
     } finally {
       setIsOpeningRecipe(false);
     }
@@ -141,7 +142,7 @@ export const PantryModal: React.FC<PantryModalProps> = ({
         await handleOpenSuggestionDetail(data[0]);
       }
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       showAlert('Error de Sugerencias', e?.message || 'No se pudo generar con Gemini.', 'error');
     },
   });
@@ -153,13 +154,13 @@ export const PantryModal: React.FC<PantryModalProps> = ({
       date: string;
       mealType: string;
       servings: number;
-      fallbackRecipe?: any;
+      fallbackRecipe?: Parameters<typeof recipeService.logRecipeAsMeal>[0]['fallbackRecipe'];
     }) => recipeService.logRecipeAsMeal(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.daily(selectedDate) });
       queryClient.invalidateQueries({ queryKey: queryKeys.diet.pantry });
-      queryClient.invalidateQueries({ queryKey: ['recipes'] });
-      queryClient.invalidateQueries({ queryKey: ['dietFoods'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.recipesAll });
+      queryClient.invalidateQueries({ queryKey: queryKeys.diet.foodsAll });
       showAlert(
         'Plato Registrado',
         `"${selectedRecipe?.name}" agregado a tu diario, alimentos guardados en el catálogo e ingredientes descontados de tu despensa.`,
@@ -168,7 +169,7 @@ export const PantryModal: React.FC<PantryModalProps> = ({
       setSelectedRecipe(null);
       onClose();
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       showAlert('Error', e?.message || 'No se pudo registrar la comida.', 'error');
     },
     onSettled: () => {

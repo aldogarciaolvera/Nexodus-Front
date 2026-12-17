@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as Updates from 'expo-updates';
 import { useAlertStore } from '../store/alertStore';
 import { AppState } from 'react-native';
+import { logger } from '../utils/logger';
 
 export const useOTAUpdates = () => {
   const showAlert = useAlertStore((state) => state.showAlert);
@@ -34,7 +35,7 @@ export const useOTAUpdates = () => {
         });
       }
     } catch (error) {
-      console.log('Error buscando actualizaciones OTA:', error);
+      logger.log('Error buscando actualizaciones OTA:', error);
       // Fallar de forma silenciosa para no molestar al usuario si no hay red
     } finally {
       setIsChecking(false);
