@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Nexodus",
+    "slug": "Nexodus",
+    "version": "0.1.5",
+    "orientation": "portrait",
+    "icon": "./assets/icono_app.png",
+    "backgroundColor": "#0D0E11",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0D0E11",
+        "foregroundImage": "./assets/icono_app.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.garciaolveraaldo.Nexodus"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/14f8f116-0599-4913-9580-397b6fa2e1a5"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "14f8f116-0599-4913-9580-397b6fa2e1a5"
+      }
+    },
+    "plugins": [
+      "@react-native-community/datetimepicker",
+      "expo-font",
+      "expo-secure-store",
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite a Nexodus acceder a la cámara para escanear códigos de barras de alimentos."
+        }
+      ]
+    ]
+  }
+}
